@@ -1,0 +1,10 @@
+services:
+  postgresql:
+    container_name: postgresql_ai_assistant
+    image: pgvector/pgvector:pg18
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: postgresql
+      POSTGRES_PASSWORD: alpharius
+

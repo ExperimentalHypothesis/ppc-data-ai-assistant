@@ -1,93 +1,93 @@
-# AI Assistant v2
+# PPC AI Chatbot
+
+Chatbot prototype designed to answer question on given documentation. It utilizes a Retrieval-Augmented Generation (RAG) pipeline to provide accurate, context-aware answers from loaded document.
+
+The flow of the data and data storage access in LLM apps might be complex. For that reason, the interaction with DB will be in this case handled via only 2 services: 1 for reading, 1 for writing.
+
+![img.png](img.png)
+## Developing principles
+AI agent applications can be hard to debug. This is why we need to ensure that this application can be easily 'debugable' using the Pycharm debugger.
+
+## Project structure (simple chatbot)
+Follow this project structure when implementing new things.
+
+### Interfaces
+Used for interacting with actor/users. Can be slack/CLI/web and so on.
+
+### CRUD
+
+Operations interacting with the database. 
+
+### Services
+
+Contains business logic functionality.
+
+### Agents
+Each agent has its own file/packages (depending on the complexity) in the `agents` package. Each agent corresponds to 1 class. Agents have their dependencies injected during creation so they are not need for every call.
+
+### Schemas
+Every schema is stored in the `schemas` packages.
+
+### Tools
+Each tool has its own file/packages (depending on the complexity) in the `tools` package. Each tool corresponds to 1 class.
 
 
+## Getting Started
 
-## Getting started
+Follow these instructions to set up and run the chatbot on your local machine.
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+### Prerequisites
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+- Python 3.13 or higher
+- UV as package manager
+- An OpenAI API key
+- Docker
 
-## Add your files
-
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+### Installation
 
 ```
-cd existing_repo
-git remote add origin https://gitlab.heu.group/ppc-data/ai-assistant-v2.git
-git branch -M master
-git push -uf origin master
+git clone 
+uv sync
 ```
 
-## Integrate with your tools
+### Configuration
 
-- [ ] [Set up project integrations](https://gitlab.heu.group/ppc-data/ai-assistant-v2/-/settings/integrations)
+1.  **Create a `.env` file** in the root directory of the project from the exampled `.env.example` file.
 
-## Collaborate with your team
+2. **Run postgresql database**
+```bash
+make up-d
+uv run alembic upgrade head
+make slack
+```
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+## Setting up Slack App
 
-## Test and Deploy
+1. Create a new Slack App in your workspace.
+2. Go to "OAuth & Permissions" and add the following bot token scopes:
+    * `users:read`
+    * `chat:write`
+    * `channels:history`
+    * `channels:read`
+    * `goups:history`
+    * `groups:read`
+3. Install the app to your workspace.
+4. Copy the "Bot User OAuth Token" from OAuth & Permission to .env
+5. Go to "Socket Mode" and copy the "App-Level token" to .env
+5. Go back Slack App settings, find Event Subscription add:
+    * `message.channels`
+    * `message.groups`
+    * `message.im`
 
-Use the built-in continuous integration in GitLab.
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+## Invite the app into Slack channel
 
-***
+Go to a channel and write `/invite @AppName`. 
+Slack should register the app, and every request will be sent to the python hook
 
-# Editing this README
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
-
-## Suggestions for a good README
-
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+## TODO
+- expand rest_api tool see class docstring
+- agent loop
+- helm chart and deployment + deploy/build pipelines
+- implement cli interface for local development

@@ -1,0 +1,9 @@
+[[command]]
+name = "gen"
+description = "Generates a unit test based on a requirement."
+prompt = """
+You are an expert test engineer. Based on the following requirement, please write a comprehensive unit test using the Pytest framework.
+For mocking, use mocker.
+
+Requirement: {{args}}
+"""

@@ -1,0 +1,11 @@
+app:
+  env: dev
+  server:
+    workers: 1
+    threads: 1
+
+ingress:
+  host: api.ai-assistant.dev.heu.group
+
+postgres:
+  host: 10.84.1.184

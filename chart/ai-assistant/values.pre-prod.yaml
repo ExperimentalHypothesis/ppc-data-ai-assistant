@@ -1,0 +1,8 @@
+app:
+  env: pre-prod
+
+ingress:
+  host: api.ai-assistant.pre-prod.heu.group
+
+#postgres:
+#  host:
