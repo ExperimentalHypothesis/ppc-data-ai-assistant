@@ -2,6 +2,7 @@ import instructor
 from langchain_openai import OpenAIEmbeddings
 from langchain_postgres import PGVector
 from openai import OpenAI
+from atlassian.confluence import Confluence
 
 
 from src.config import settings

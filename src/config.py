@@ -2,6 +2,8 @@ from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from src.constants import Domain
+
 ROOT_DIR = Path(__file__).parent.parent
 
 
@@ -42,6 +44,7 @@ class Settings(BaseSettings):
     @property
     def postgresql(self):
         return f"postgresql+psycopg://{self.PG_USER}:{self.PG_PASSWORD}@{self.PG_HOST}:{self.PG_PORT}"
+
 
 
 settings = Settings()
