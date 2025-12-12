@@ -57,7 +57,7 @@ uv sync
 2. **Run postgresql database**
 ```bash
 make up-d
-uv run alembic upgrade head
+make tables
 make slack
 ```
 

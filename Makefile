@@ -30,6 +30,9 @@ web: up-d # Run web application
 slack: up-d # Run slack application
 	uv run main.py slack
 
+tables:
+	uv run alembic upgrade head
+
 db: # enter db prompt
 	psql postgresql://postgresql:alpharius@localhost:5432
 

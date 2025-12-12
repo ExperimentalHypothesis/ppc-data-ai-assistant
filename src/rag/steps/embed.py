@@ -18,7 +18,6 @@ class EmbedStep(Step):
 
         if self.embedding_crud.is_initialized():
             print("Embeddings already exist. Skipping embedding.")
-            # Or, you could implement logic to update existing embeddings
             return
 
         if not documents:
