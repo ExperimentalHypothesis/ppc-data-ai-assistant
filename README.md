@@ -4,7 +4,6 @@ Chatbot prototype designed to answer question on given documentation. It utilize
 
 The flow of the data and data storage access in LLM apps might be complex. For that reason, the interaction with DB will be in this case handled via only 2 services: 1 for reading, 1 for writing.
 
-![img.png](img.png)
 ## Developing principles
 AI agent applications can be hard to debug. This is why we need to ensure that this application can be easily 'debugable' using the Pycharm debugger.
 

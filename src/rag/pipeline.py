@@ -15,12 +15,11 @@ from langchain_text_splitters import MarkdownHeaderTextSplitter
 class RagPipeline:
     """
     Orchestrates the entire RAG pipeline from loading to embedding.
-    It uses a standard Pipe & Filter design pattern.
 
     Steps :
-        load -> parse -> split -> embed.
+        load -> parse -> split -> embed.ß
     """
-
+ßßß
     def __init__(
         self,
         settings: Settings,
