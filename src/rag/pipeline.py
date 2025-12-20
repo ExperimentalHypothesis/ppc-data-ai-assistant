@@ -19,7 +19,7 @@ class RagPipeline:
     Steps :
         load -> parse -> split -> embed.ß
     """
-ßßß
+
     def __init__(
         self,
         settings: Settings,

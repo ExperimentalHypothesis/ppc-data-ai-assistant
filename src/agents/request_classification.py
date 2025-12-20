@@ -6,6 +6,10 @@ from src.schemas.llm import RequestClassificationLLMSchema
 
 
 class ClassificationAgent(Agent):
+    """
+    Service Object Pattern.
+    State aware due to
+    """
     def __init__(self,
                  client: Instructor | AsyncInstructor,
                  prompt: str | None = None,
@@ -13,6 +17,7 @@ class ClassificationAgent(Agent):
         super().__init__(client, settings)
         self.prompt = prompt or CLASSIFICATION_PROMPT # TODO maybe put to base
 
+    # TODO pass state
     def solve(self, request: str) -> RequestClassificationLLMSchema:
         """Classify the incoming request. """
 
