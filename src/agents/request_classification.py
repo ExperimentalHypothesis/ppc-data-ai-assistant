@@ -3,6 +3,7 @@ from src.agents.base import Agent
 from src.config import Settings
 from src.prompts import CLASSIFICATION_PROMPT
 from src.schemas.llm import RequestClassificationLLMSchema
+from src.schemas.state import Memory
 
 
 class ClassificationAgent(Agent):
@@ -18,8 +19,10 @@ class ClassificationAgent(Agent):
         self.prompt = prompt or CLASSIFICATION_PROMPT # TODO maybe put to base
 
     # TODO pass state
-    def solve(self, request: str) -> RequestClassificationLLMSchema:
+    def solve(self, request: str, memory: Memory) -> RequestClassificationLLMSchema:
         """Classify the incoming request. """
+
+
 
         # noinspection PyTypeChecker
         reply = self.client.chat.completions.create(
@@ -31,4 +34,6 @@ class ClassificationAgent(Agent):
                 {"role": "user", "content": request},
             ],
         )
+        memory.append(reply)
+
         return reply

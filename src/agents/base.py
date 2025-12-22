@@ -13,5 +13,5 @@ class Agent(ABC):
 
 
     @abstractmethod
-    def solve(self, request: str): # todo add some type of response model
+    def solve(self, request: str, memory): # todo add some type of response model
         pass
