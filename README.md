@@ -1,28 +1,12 @@
-# PPC Data Oncall Asistent :: Event‑Sourced Agent Engine
+# PPC Data Oncall Asistent (based on Event‑Sourced Agent Engine)
 
-This document explains why this system is designed the way it is, what problems it solves, and how the individual components fit together. It is intentionally extensive: this is not a usage README, but an architectural record.
+This document explains why this system is designed the way it is, what problems it solves, and how the individual components fit together. It is intentionally extensive, this is not just a usage README, but an architectural record.
 
 ## Foundational Concept: State Model & Lifecycle
 
-This might look like an agentic framework, but it is not.
-It is a deterministic execution engine for non-deterministic reasoning.
-
-A typical agent framework promises:
-* •	routing between agents
-* •	memory
-* •	tools
-* •	planning
-* •	orchestration
-
-The problem is that it does not solve:
-* •	truth
-* •	time
-* •	replay
-* •	auditability
-
 This system is built around a very strict and intentional definition of **State**. Understanding this section is essential before reading the rest of the document. 
 
-In this architecture, state is not a database model, not a table, and not a mutable record.
+In this architecture, **State** is not a database model, not a table, and not a mutable record.
 
 > **State is a derived representation of truth at a specific point in time.**
 
@@ -36,17 +20,16 @@ A fundamental rule of this system is:
 
 > **State is never stored as authoritative truth.**
 
-What *is* stored:
-- The initial facts (eg. a 'slack request')
-- The sequence of proposed changes (events / deltas)
+What is stored:
+- The initial facts (eg. a slack request),
+- The sequence of proposed changes (events / deltas) produced by LLM agents.
 
-What is *derived*:
+What is derived:
 - The current state
-- Status
 - Domain decisions
 - Any higher‑level interpretation
 
-If you delete all derived data, the system can always reconstruct state from scratch.
+> **If you delete all derived data, the system can always reconstruct state from scratch.**
 
 ---
 
@@ -54,30 +37,30 @@ If you delete all derived data, the system can always reconstruct state from scr
 
 State exists in exactly three forms, each with a different purpose and authority level.
 
-#### 1️⃣ Initial State (Fact)
+#### 1. Initial State
 
 Stored in the `runs` table as `initial_state`.
 
 Properties:
 - Written once
 - Never mutated
-- Contains only **facts**, never interpretations
+- Contains only facts, never interpretations
 
 Example:
 ```json
 {
-  "request": "I was charged twice",
-  "user_name": "Alice",
+  "request": "Payment was charged twice",
+  "user_name": "Maja",
   "interface": "slack"
 }
 ```
 
 This answers the question:
-> *What was known to be true before any reasoning happened?*
+> **What was known to be true before any reasoning happened?**
 
 ---
 
-#### 2️⃣ Derived State (Ephemeral)
+#### 2. Derived State
 
 Derived state exists:
 - Only in memory
@@ -97,22 +80,22 @@ Properties:
 - Recomputable
 - Disposable
 
-This is the **actual current state** of the system, but it is never stored as truth.
+This is the actual current state of the system, but it is not stored as truth.
 
 ---
 
-#### 3️⃣ Snapshot State (Cache)
+#### 3. Snapshot State (Cache)
 
 Stored in the `state_snapshots` table.
 
 Properties:
 - One snapshot per run
 - Overwritten on each step
-- Optional
+- Optional, but useful
 - Non‑authoritative
 
 Snapshots exist only to answer:
-> *“What is the latest known state without replaying the entire history?”*
+> **“What is the latest known state without replaying the entire history?”**
 
 If all snapshots are deleted, nothing breaks.
 
@@ -147,17 +130,8 @@ This property is what enables full auditability and replay.
 
 A delta is **not** the new state.
 
-A delta is a *claim* made by an Agent (LLM) at a specific moment in time.
+A delta is a claim made by an Agent (LLM) at a specific moment in time.
 
-Example delta:
-```json
-{
-  "domain": "payment"
-}
-```
-
-Meaning:
-> “At this point in time, this agent believes the domain is payment.”
 
 ---
 
@@ -171,17 +145,13 @@ Treating state as derived, ephemeral, and replayable is what makes this system:
 - Evolvable
 - Safe for non‑deterministic LLM behavior
 
-## 3 things to know it all
+These 3 points are important to know: 
 
-If you understand:
+- Who is allowed to change state? (ONLY the engine)
+- Where truth lives? (in the derived state)
+- How to replay everything? (from `state_transitions` table)
 
-- who is allowed to change state?  (the engine)
-- where truth lives? (in the derived state)
-- how to replay everything? (from `state_transitions` table)
-
-then you understand this system perfectly well.
-
-## Repo structure and high-level dependency diagram
+## Repo structure and dependency diagram
 
 Arrows mean “depends on / imports”.
  
@@ -192,9 +162,8 @@ Arrows mean “depends on / imports”.
 [//]: # ()
 [//]: # (Infrastructure is used by many layers, but owns nothing.)
 
-### The rules (this is the important part)
 
-#### Rule 1: Dependencies only go downward
+### Rule 1: Dependencies only go downward
 
 Higher layers may import lower layers.  Lower layers must not import higher ones.
 
@@ -204,13 +173,13 @@ Benefits:
 * •	testability
 * •	extractability later
 
-#### Rule 2: Runtime (the 'framework' core) knows nothing about the app domain
+### Rule 2: Runtime (the 'core' module) knows nothing about the app domain
 
-The does not know:
+It does not know:
 *  •	agents
 *  •	prompts
 *  •	RAG
-*  •	domains or interfaces
+*  •	interfaces
 
 It only knows:
 *  •	state
@@ -218,51 +187,35 @@ It only knows:
 *  •	reducer
 *  •	event store
 
-#### Rule 3: Event store is NOT database code
-Event store:
-* 	•	defines append semantics
-* 	•	defines replay semantics
-* 	•	defines immutability
+The separation is very strict
 
-Database:
-*  •	defines tables
-*  •	defines columns
-*  •	defines migrations
+## Separation of concerns
 
-
-
-## 4. Separation of concerns
-
-| Component    | Responsibility                       |
-|---------------|--------------------------------------|
+| Component    | Responsibility                           |
+|---------------|------------------------------------------|
 | Interface     | Extract input, start a run, render output |
-| Engine        | Own execution order, state evolution |
-| Agents        | Propose meaning (deltas)             |
-| Reducer       | Apply deltas deterministically       |
-| Event Store   | Persist immutable facts              |
+| Engine        | Own execution order, state evolution     |
+| Agents        | Propose meaning (deltas)                 |
+| Reducer       | Apply deltas deterministically           |
+| Event Store   | Persist immutable facts                  |
 
 
 ## Main Components description
 
 ### Interfaces (Slack, HTTP, etc.)
 
-Interfaces are thin adapters.
+Interfaces are thin entry-points for user interaction.
 
 They:
 
 * Extract input
 * Create initial state
 * Trigger engine
-* Render projections
-
-They do not:
-
-* Orchestrate logic
-* Persist data
-* Interpret meaning
+* Render replies
 
 ### Agents
-They are the only place where LLM call (non-deterministic behavior) takes place. 
+
+The only place where LLM call takes place. The only non-deterministic area.
 They have domain knowledge and access to tools. 
 
 By design agents are intentionally powerless:
@@ -270,7 +223,7 @@ By design agents are intentionally powerless:
 * They cannot write to the database
 * They cannot control execution order
 * They cannot see the future
-* They only observe state and propose deltas (from their LLM interaction).
+* They only observe state and propose deltas (by LLM calls).
 
 This makes agents:
 
@@ -279,9 +232,10 @@ This makes agents:
 * Replayable
 * Auditable
 
+
 ### Global State
 
-State only changes via the reducer in the Engine. State is the central idea of this design.
+State only changes via the Reducer in the Engine. State is the central idea of this design. More on state at the very top.
 
 ### Reducer
 
@@ -295,7 +249,7 @@ It makes it:
 * Easy to version
 
 
-### 5.4. Event Store (Persistence Layer)
+### Event Store (Persistence Layer)
 
 The CRUD layer in this system is represented as an Event Store. Intentionally, the Event Store has no domain knowledge. 
 
@@ -306,7 +260,7 @@ What it does:
 * Stores snapshots (cache)
 * Loads data for replay
 
-### 5.5 The Tables
+### The Tables
 
 There are only 3 DB tables that are domain agnostic.
 
@@ -333,7 +287,7 @@ Truth remains in the event log.
 **We do not store answers. We store how the system arrived at them.**
 
 
-### 5.6 Engine
+### Engine
 The engine governs time and state evolution. It is the highest-level component with a sovereign authority. 
 
 The engine:
@@ -344,7 +298,7 @@ The engine:
 * Persists transitions
 * Updates snapshot
 
-## 6. Replayability
+## Replayability
 
 Because all transitions are stored:
 
@@ -364,7 +318,7 @@ This enables:
 Replayability is one of the main reason this architecture exists.
 
 
-## 7. Summary
+## Summary
 
 * Event‑sourced
 * Reducer‑based
