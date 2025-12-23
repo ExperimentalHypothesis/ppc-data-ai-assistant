@@ -1,6 +1,155 @@
-# PPC Data Oncall Asistent (based on Event‑Sourced Agent Engine)
+# PPC On-call Assistant :: Event‑Sourced Agent Engine
+
+**This repository implements an event-sourced, state-centric execution engine with deterministic orchestration over non-deterministic reasoning: all computation is modeled as a sequence of immutable state transitions proposed by stateless agents, reduced deterministically by a central engine, and persisted in an append-only event store, enabling full replay, auditability, and long-lived conversational state without agent-owned memory or hidden side effects.**
 
 This document explains why this system is designed the way it is, what problems it solves, and how the individual components fit together. It is intentionally extensive, this is not just a usage README, but an architectural record.
+
+This system is built around a very strict and intentional definition of **State**. Understanding this section is essential before reading the rest of the document. 
+
+In this architecture, **State** is not a database model, not a table, and not a mutable record.
+
+> **State is a derived representation of truth at a specific point in time.**
+
+It exists only as the result of applying ordered events (deltas) to an initial set of facts.
+
+---
+
+### State is not stored
+
+A fundamental rule of this system is:
+
+> **State is never stored as authoritative truth.**
+
+What is stored:
+- The initial facts (eg. a slack request),
+- The sequence of proposed changes (events / deltas) produced by LLM agents.
+
+What is derived:
+- The current state
+- Domain decisions
+- Any higher‑level interpretation
+
+> **If you delete all derived data, the system can always reconstruct state from scratch.**
+
+---
+
+### The three forms of state
+
+State exists in exactly three forms, each with a different purpose and authority level.
+
+#### 1. Initial State
+
+Stored in the `runs` table as `initial_state`.
+
+Properties:
+- Written once
+- Never mutated
+- Contains only facts, never interpretations
+
+Example:
+```json
+{
+  "request": "Payment was charged twice",
+  "user_name": "Maja",
+  "interface": "slack"
+}
+```
+
+This answers the question:
+> **What was known to be true before any reasoning happened?**
+
+---
+
+#### 2. Derived State
+
+Derived state exists:
+- Only in memory
+- Inside the engine
+- During execution or replay
+
+It is produced by repeatedly applying deltas:
+
+```python
+state = initial_state
+for delta in deltas:
+    state = reducer(state, delta)
+```
+
+Properties:
+- Deterministic
+- Recomputable
+- Disposable
+
+This is the actual current state of the system, but it is not stored as truth.
+
+---
+
+#### 3. Snapshot State (Cache)
+
+Stored in the `state_snapshots` table.
+
+Properties:
+- One snapshot per run
+- Overwritten on each step
+- Optional, but useful
+- Non‑authoritative
+
+Snapshots exist only to answer:
+> **“What is the latest known state without replaying the entire history?”**
+
+If all snapshots are deleted, nothing breaks.
+
+---
+
+### State evolves monotonically
+
+State only moves **forward in time**.
+
+There is:
+- No rollback
+- No in‑place update
+- No mutation outside the reducer
+
+Every change creates a new delta and a new derived state:
+
+```
+initial_state
+  ↓
+delta₁ → state₁
+  ↓
+delta₂ → state₂
+  ↓
+delta₃ → state₃
+```
+
+This property is what enables full auditability and replay.
+
+---
+
+### Deltas are not state
+
+A delta is **not** the new state.
+
+A delta is a claim made by an Agent (LLM) at a specific moment in time.
+
+
+---
+
+State is the unit of reasoning. Agents reason about **state**, not tables. Tables are an implementation detail.
+
+### Why this matters
+
+Treating state as derived, ephemeral, and replayable is what makes this system:
+- Debuggable
+- Auditable
+- Evolvable
+- Safe for non‑deterministic LLM behavior
+
+These 3 points are important to know: 
+
+- Who is allowed to change state? (ONLY the engine)
+- Where truth lives? (in the derived state)
+- How to replay everything? (from `state_transitions` table)
 
 ## Foundational Concept: State Model & Lifecycle
 
