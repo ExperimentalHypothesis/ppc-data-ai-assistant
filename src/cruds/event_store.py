@@ -7,6 +7,11 @@ from src.database.tables.runs import runs_table
 from src.database.tables.state_snapshots import state_snapshots_table
 from src.database.tables.state_transitions import state_transitions_table
 
+from sqlalchemy.engine import Engine
+from sqlalchemy import create_engine, select
+
+from sqlalchemy.dialects.postgresql import insert
+
 
 class EventStore:
     def create_run(self, initial_state: dict) -> UUID:
@@ -29,10 +34,6 @@ class EventStore:
 
     def load_latest_snapshot(self, run_id: UUID) -> Optional[Tuple[int, dict]]:
         raise NotImplementedError
-
-from sqlalchemy.engine import Engine
-from sqlalchemy import create_engine, insert, select
-
 
 class PostgresEventStore:
     def __init__(self, engine: Engine | None = None):

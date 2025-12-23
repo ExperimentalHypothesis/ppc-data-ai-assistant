@@ -3,44 +3,7 @@ from src.agents.base import Agent
 from src.config import Settings
 from src.prompts import CLASSIFICATION_PROMPT
 from src.schemas.llm import RequestClassificationLLMSchema
-from src.schemas.state import Memory
-
 from src.state.state import GlobalState
-
-
-# class ClassificationAgent(Agent):
-#     """
-#     Service Object Pattern.
-#     State aware due to
-#     """
-#     def __init__(self,
-#                  client: Instructor | AsyncInstructor,
-#                  prompt: str | None = None,
-#                  settings: Settings | None = None):
-#         super().__init__(client, settings)
-#         self.prompt = prompt or CLASSIFICATION_PROMPT # TODO maybe put to base
-#
-#     # TODO pass state
-#     def solve(self, request: str, memory: Memory) -> RequestClassificationLLMSchema:
-#         """Classify the incoming request. """
-#
-#
-#
-#         # noinspection PyTypeChecker
-#         reply = self.client.chat.completions.create(
-#             model=self.settings.LLM_MODEL,
-#             response_model=RequestClassificationLLMSchema,
-#             max_retries=3,
-#             messages=[
-#                 {"role": "system", "content": self.prompt},
-#                 {"role": "user", "content": request},
-#             ],
-#         )
-#         memory.append(reply)
-#
-#         return reply
-
-
 
 class ClassificationAgent(Agent):
     def __init__(self, client, prompt=None, settings=None):
@@ -49,6 +12,8 @@ class ClassificationAgent(Agent):
 
     def step(self, state: GlobalState) -> dict:
         request = state["request"]
+
+        reply = None
 
         try:
             # noinspection PyTypeChecker
@@ -64,10 +29,11 @@ class ClassificationAgent(Agent):
         except Exception as e:
             print(e)
 
-        # 🔑 DELTA, NOT STATE
+        # 🔑 DELTA, NOT STATE ## NEED MORE EXPLAINATION
+        # TODO fix ?? pydantic model -- misto classification bych mohl dat result ?? toto nevim jak spravne zabalit
         return {
             "classification": reply.model_dump(),
-            "active_domain": reply.domain,
+            "domain": reply.domain,
             "messages": [
                 {
                     "role": "system",

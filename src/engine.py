@@ -9,6 +9,20 @@ class Engine:
 	•	Engine doesn’t know Postgres
 	•	Engine doesn’t know tables
 	•	Engine is deterministic and replayable
+
+	Agenti navrhují změny. Engine řídí jejich aplikaci v čase. Stav je pravda.
+
+    ANALOGIE:
+	•	Agent = svědek
+	•	Delta = výpověď
+	•	Engine = soudní zapisovatel
+	•	Reducer = zákon
+	•	Stav = oficiální spis
+
+
+	Engine nic nevi.
+	Agent nic nemuze.
+	Reducer je jediny zakone
     """
 
     def __init__(self, reducer, store):
@@ -22,12 +36,13 @@ class Engine:
         step = 0
 
         for agent in agents:
+
+            # the most important part of the whole system design
             delta = agent.step(state)
             if not delta:
                 continue
 
             step += 1
-
             self.store.append_transition(
                 run_id=run_id,
                 step=step,

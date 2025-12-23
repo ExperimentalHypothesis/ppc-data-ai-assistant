@@ -4,15 +4,17 @@ from slack_bolt import App
 from slack_bolt.adapter.socket_mode import SocketModeHandler
 from slack_bolt.context.say import Say
 
+from src.agents.exit_click_agent import ExitClickAgent
+from src.agents.payment_agent import PaymentAgent
 from src.agents.request_classification import ClassificationAgent
 from src.constants import UserInterface, PPC_DEVS
+from src.cruds.event_store import PostgresEventStore
 from src.depedencies import llm_client
 from src.engine import Engine
-from src.services.message_service import MessageService
 from src.schemas.interfaces import UserMessage
 from src.config import settings
 from src.state.reducer import reducer
-from src.state.store import InMemoryStore
+from src.state.store import InMemoryStore, PostgresStore
 
 logger = logging.getLogger(__name__)
 
@@ -29,15 +31,6 @@ def extract_message_data(message: dict) -> UserMessage:
         user_name=user_name
     )
 
-def render_for_slack(state):
-    if "errors" in state:
-        return "Something went wrong. Our team has been notified."
-
-    if "classification" in state:
-        return f"This looks like a {state['classification']['domain']} issue."
-
-    return "Thanks, we’re looking into it."
-
 @app.event("message")
 def handle_message_events(say: Say, message: dict):
     """Main handler for incoming Slack messages."""
@@ -49,8 +42,7 @@ def handle_message_events(say: Say, message: dict):
     if message_data.user_name in PPC_DEVS:
         return
 
-
-    store = InMemoryStore()
+    store = PostgresEventStore()
     engine = Engine(
         reducer=reducer,
         store=store
@@ -64,16 +56,17 @@ def handle_message_events(say: Say, message: dict):
         "messages": []
     }
 
-    final_state = engine.run(
+    run_id, final_state = engine.run(
         initial_state=initial_state,
         agents=[
             ClassificationAgent(llm_client),
-            # PaymentAgent(llm_client),
-            # ExitClickAgent(llm_client),
+            PaymentAgent(llm_client),
+            ExitClickAgent(llm_client),
         ],
     )
 
-    say(text=final_state, thread_ts=message["ts"])
+    # todo reply in better forma on slack
+    say(text=str(final_state), thread_ts=message["ts"])
 
 
 def run():

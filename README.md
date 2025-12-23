@@ -1,35 +1,333 @@
-# PPC AI Chatbot
+# PPC Data Oncall Asistent :: Event‑Sourced Agent Engine
 
-Chatbot prototype designed to answer question on given documentation. It utilizes a Retrieval-Augmented Generation (RAG) pipeline to provide accurate, context-aware answers from loaded document.
+This document explains why this system is designed the way it is, what problems it solves, and how the individual components fit together. It is intentionally extensive: this is not a usage README, but an architectural record.
 
-The flow of the data and data storage access in LLM apps might be complex. For that reason, the interaction with DB will be in this case handled via only 2 services: 1 for reading, 1 for writing.
+## Foundational Concept: State Model & Lifecycle
 
-## Developing principles
-AI agent applications can be hard to debug. This is why we need to ensure that this application can be easily 'debugable' using the Pycharm debugger.
+This system is built around a very strict and intentional definition of **state**. Understanding this section is essential before reading the rest of the document. 
 
-## Project structure (simple chatbot)
-Follow this project structure when implementing new things.
+In this architecture, **state is not a database model, not a table, and not a mutable record**.
 
-### Interfaces
-Used for interacting with actor/users. Can be slack/CLI/web and so on.
+> **State is a derived representation of truth at a specific point in time.**
 
-### CRUD
+It exists only as the result of applying ordered events (deltas) to an initial set of facts.
 
-Operations interacting with the database. 
+---
 
-### Services
+### State is not stored
 
-Contains business logic functionality.
+A fundamental rule of this system is:
+
+> **State is never stored as authoritative truth.**
+
+What *is* stored:
+- The initial facts (eg. a 'slack request')
+- The sequence of proposed changes (events / deltas)
+
+What is *derived*:
+- The current state
+- Status
+- Domain decisions
+- Any higher‑level interpretation
+
+If you delete all derived data, the system can always reconstruct state from scratch.
+
+---
+
+### The three forms of state
+
+State exists in exactly three forms, each with a different purpose and authority level.
+
+#### 1️⃣ Initial State (Fact)
+
+Stored in the `runs` table as `initial_state`.
+
+Properties:
+- Written once
+- Never mutated
+- Contains only **facts**, never interpretations
+
+Example:
+```json
+{
+  "request": "I was charged twice",
+  "user_name": "Alice",
+  "interface": "slack"
+}
+```
+
+This answers the question:
+> *What was known to be true before any reasoning happened?*
+
+---
+
+#### 2️⃣ Derived State (Ephemeral)
+
+Derived state exists:
+- Only in memory
+- Inside the engine
+- During execution or replay
+
+It is produced by repeatedly applying deltas:
+
+```python
+state = initial_state
+for delta in deltas:
+    state = reducer(state, delta)
+```
+
+Properties:
+- Deterministic
+- Recomputable
+- Disposable
+
+This is the **actual current state** of the system, but it is never stored as truth.
+
+---
+
+#### 3️⃣ Snapshot State (Cache)
+
+Stored in the `state_snapshots` table.
+
+Properties:
+- One snapshot per run
+- Overwritten on each step
+- Optional
+- Non‑authoritative
+
+Snapshots exist only to answer:
+> *“What is the latest known state without replaying the entire history?”*
+
+If all snapshots are deleted, nothing breaks.
+
+---
+
+### State evolves monotonically
+
+State only moves **forward in time**.
+
+There is:
+- No rollback
+- No in‑place update
+- No mutation outside the reducer
+
+Every change creates a new delta and a new derived state:
+
+```
+initial_state
+  ↓
+delta₁ → state₁
+  ↓
+delta₂ → state₂
+  ↓
+delta₃ → state₃
+```
+
+This property is what enables full auditability and replay.
+
+---
+
+### Deltas are not state
+
+A delta is **not** the new state.
+
+A delta is a *claim* made by an Agent (LLM) at a specific moment in time.
+
+Example delta:
+```json
+{
+  "domain": "payment"
+}
+```
+
+Meaning:
+> “At this point in time, this agent believes the domain is payment.”
+
+---
+
+State is the unit of reasoning. Agents reason about **state**, not tables. Tables are an implementation detail.
+
+### Why this matters
+
+Treating state as derived, ephemeral, and replayable is what makes this system:
+- Debuggable
+- Auditable
+- Evolvable
+- Safe for non‑deterministic LLM behavior
+
+## Three things to know to completely understand this system
+
+- who is allowed to change state?  (the engine)
+- where truth lives? (in the derived state)
+- how to replay everythin? (from `state_transitions` table)
+
+
+
+## Motivation
+
+### The original problem
+
+The system started as a classic service‑oriented design:
+
+* Incoming user messages (Slack)
+* A service layer orchestrating steps
+* Agents with calls to LLMs
+* Results written to multiple tables
+* Status fields updated over time
+
+This approach worked initially, but quickly run into structural problems. LLM‑based systems are probabilistic, multi‑step, and evolving. They do not fit well into a typical service tier, CRUD‑style workflows.
+
+## High‑Level Architecture
+ 
+todo pictue
+
+
+
+## 4. Separation of concerns
+
+| Component    | Responsibility                       |
+|---------------|--------------------------------------|
+| Interface     | Extract input, start a run, render output |
+| Engine        | Own execution order, state evolution |
+| Agents        | Propose meaning (deltas)             |
+| Reducer       | Apply deltas deterministically       |
+| Event Store   | Persist immutable facts              |
+
+
+## Main Components description
+
+### Interfaces (Slack, HTTP, etc.)
+
+Interfaces are thin adapters.
+
+They:
+
+* Extract input
+* Create initial state
+* Trigger engine
+* Render projections
+
+They do not:
+
+* Orchestrate logic
+* Persist data
+* Interpret meaning
 
 ### Agents
-Each agent has its own file/packages (depending on the complexity) in the `agents` package. Each agent corresponds to 1 class. Agents have their dependencies injected during creation so they are not need for every call.
+They are the only place where LLM call (non-deterministic behavior) takes place. 
+They have domain knowledge and access to tools. 
 
-### Schemas
-Every schema is stored in the `schemas` packages.
+By design agents are intentionally powerless:
 
-### Tools
-Each tool has its own file/packages (depending on the complexity) in the `tools` package. Each tool corresponds to 1 class.
+* They cannot write to the database
+* They cannot control execution order
+* They cannot see the future
+* They only observe state and propose deltas (from their LLM interaction).
 
+This makes agents:
+
+* Testable
+* Replaceable
+* Replayable
+* Auditable
+
+### Global State
+
+State only changes via the reducer in the Engine. State is the central idea of this design.
+
+### Reducer
+
+The reducer is the only thing that can mutate state. 
+
+It makes it:
+
+* Deterministic
+* Replayable
+* Easy to reason about
+* Easy to version
+
+
+### 5.4. Event Store (Persistence Layer)
+
+The CRUD layer in this system is represented as an Event Store. Intentionally, the Event Store has no domain knowledge. 
+
+What it does: 
+
+* Creates runs (requests)
+* Appends transitions (events/deltas)
+* Stores snapshots (cache)
+* Loads data for replay
+
+### 5.5 The Tables
+
+There are only 3 DB tables that are domain agnostic.
+
+- `runs` Written once, never mutated. Contains the initial state.
+- `state_transitions` The source of truth. It is an immutable event log. Each row answers: What happened? When? In what order? What exactly changed?
+- `state_snapshots` Snapshots are cache, not truth. Can be deleted and rebuilt. One row per run.
+
+Concepts like:
+
+* user_requests
+* request_classifications
+* status
+
+Are derived projections, not stored state.
+
+They can be implemented as:
+
+* SQL views
+* Materialized views
+* Read models
+
+Truth remains in the event log.
+
+**We do not store answers. We store how the system arrived at them.**
+
+
+### 5.6 Engine
+The engine governs time and state evolution. It is the highest-level component with a sovereign authority. 
+
+The engine:
+
+* Creates the run
+* Executes agents in order
+* Applies reducer
+* Persists transitions
+* Updates snapshot
+
+## 6. Replayability
+
+Because all transitions are stored:
+
+```
+state = initial_state
+for transition in transitions:
+    state = reducer(state, transition.delta)
+```
+This enables:
+
+* Debugging
+* Auditing
+* Reprocessing with new logic
+* "What‑if" analysis
+* Deterministic tests
+
+Replayability is one of the main reason this architecture exists.
+
+
+## 7. Summary
+
+* Event‑sourced
+* Reducer‑based
+* Agent‑agnostic
+* Replayable
+* Auditable
+* Minimal abstractions
+
+This is the smallest architecture that remains correct as the system grows.
+
+----
 
 ## Getting Started
 
@@ -49,7 +347,7 @@ git clone
 uv sync
 ```
 
-### Configuration
+## Configuration
 
 1.  **Create a `.env` file** in the root directory of the project from the exampled `.env.example` file.
 

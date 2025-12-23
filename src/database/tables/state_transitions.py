@@ -10,8 +10,8 @@ This table is sacred
 	•	Ordered
 	•	Never updated
 	•	Never deleted
-"""
 
+"""
 state_transitions_table = sa.Table(
     "state_transitions",
     sa_metadata,

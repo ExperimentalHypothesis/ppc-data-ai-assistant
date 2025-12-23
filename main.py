@@ -5,7 +5,7 @@ import typer
 from langchain_text_splitters import MarkdownHeaderTextSplitter
 
 from src.config import settings, Settings
-from src.interfaces.web import run as run_web
+# from src.interfaces.web import run as run_web
 from src.interfaces.cli import run as run_cli
 from src.interfaces.slack import run as run_slack
 from alembic.config import Config as AlembicConfig
@@ -60,7 +60,7 @@ def web():
     Run the web client for the chatbot
     """
     init()
-    run_web()
+    # run_web()
 
 
 @app.command()

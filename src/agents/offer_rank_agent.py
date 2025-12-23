@@ -5,7 +5,7 @@ from src.agents.base import Agent
 from src.config import Settings
 from src.depedencies import llm_client
 from src.prompts import OFFER_RANK_PROMPT
-from src.tools.dummy_tools import DUMMY_TOOL_SCHEMAS, DUMMY_TOOL_MAPPING
+from src.agents.tools.dummy_tools import DUMMY_TOOL_SCHEMAS, DUMMY_TOOL_MAPPING
 
 
 class OfferRankAgent(Agent):
