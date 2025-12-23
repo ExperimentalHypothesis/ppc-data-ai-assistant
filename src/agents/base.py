@@ -2,6 +2,7 @@ from abc import ABC, abstractmethod
 from instructor import Instructor, AsyncInstructor
 
 from src.config import Settings
+from src.state.state import GlobalState
 
 
 class Agent(ABC):
@@ -12,6 +13,5 @@ class Agent(ABC):
         self.settings = settings or Settings()
 
 
-    @abstractmethod
-    def solve(self, request: str, memory): # todo add some type of response model
-        pass
+    def step(self, state: GlobalState) -> dict:
+        raise NotImplementedError

@@ -3,7 +3,7 @@ from sqlalchemy.schema import MetaData
 
 from src.constants import UserInterface, UserRequestStatus
 
-sa_metadata = MetaData()
+from src.database.metadata import sa_metadata
 
 
 user_requests_table = sa.Table(
