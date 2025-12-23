@@ -80,10 +80,13 @@ The ingestion process is modeled as a linear pipeline where data flows through a
 
 ## 🧩 Dependency Rules
 
-To maintain maintainability, we enforce strict architectural boundaries:
+To maintain maintainability, we enforce strict architectural boundaries. Arrows mean “depends on / imports”.
 
-1.  **Dependencies only go downward.** (e.g., Agents can import Runtime types, Runtime cannot import Agents).
-2.  **Runtime is Domain-Agnostic.** The core engine should be extractable as a library without bringing along specific prompts or tools.
+![img.png](img.png)
+
+### Rules
+1.  **Dependencies only go downward.** Higher layers may import lower layers. Lower layers must not import higher ones.
+2.  **Runtime & and Event store module is Domain-Agnostic.** Should be extractable as a library or 'framework core' without bringing along specific prompts, tools, or agentic logic.
 
 
 ---
@@ -92,10 +95,8 @@ To maintain maintainability, we enforce strict architectural boundaries:
 ```mermaid
 graph TD
     
-    subgraph "Core Runtime"
+    subgraph "Core Runtime - Domain Agnostic"
         Engine -- "Persists Delta" --> Store[(Event Store)]
-%%        Store -.-> |Contains| Delta
-        
         Engine -- "Applies Delta" --> Reducer
         Reducer --> |Returns New| State[Global State]
     end
