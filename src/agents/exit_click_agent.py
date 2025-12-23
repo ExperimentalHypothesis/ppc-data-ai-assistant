@@ -2,13 +2,10 @@ from src.agents.base import Agent
 from src.runtime.state import GlobalState
 
 
-# from src.state.state import GlobalState
-
-
 
 class ExitClickAgent(Agent):
     def step(self, state: GlobalState) -> dict:
-        if state["active_domain"] != "exit_click":
+        if state["domain"] != "exit_click":
             return {}
 
         return {"messages": [{"role": "assistant", "content": "Handling exit intent"}]}

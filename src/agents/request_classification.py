@@ -1,7 +1,7 @@
 from src.agents.base import Agent
 from src.prompts import CLASSIFICATION_PROMPT
 from src.schemas.llm import RequestClassificationLLMSchema
-from src.state.state import GlobalState
+from src.runtime.state import GlobalState
 
 
 class ClassificationAgent(Agent):

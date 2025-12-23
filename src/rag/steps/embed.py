@@ -1,24 +1,25 @@
 from typing import List
 from langchain.docstore.document import Document
 from langchain.vectorstores.base import VectorStore
+
+from src.rag.embed_store import EmbedStore
 from src.rag.steps.abstract import Step
-from src.cruds.embedding import EmbeddingCRUD
 
 
 class EmbedStep(Step):
     """
     Pipeline step to embed documents and store them in a vector store.
     """
-
-    def __init__(self, vector_store: VectorStore, embedding_crud: EmbeddingCRUD):
+    # VectorStore and EmbedStore should merge in one
+    def __init__(self, vector_store: VectorStore, embed_store: EmbedStore):
         self.vector_store = vector_store
-        self.embedding_crud = embedding_crud
+        self.embed_store = embed_store
 
     def run(self, documents: List[Document]) -> None:
         """Embed and store the documents."""
         print("Executing Embed Step...")
 
-        if self.embedding_crud.is_initialized():
+        if self.embed_store.is_initialized():
             print("Embeddings already exist. Skipping embedding.")
             return
 

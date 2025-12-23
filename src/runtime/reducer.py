@@ -1,4 +1,4 @@
-from src.state.state import GlobalState
+from src.runtime.state import GlobalState
 
 
 def reducer(state: GlobalState, delta: dict) -> GlobalState:

@@ -4,12 +4,12 @@ from slack_bolt import App
 from slack_bolt.adapter.socket_mode import SocketModeHandler
 from slack_bolt.context.say import Say
 
+from src.adapters.llm import llm_client
 from src.agents.exit_click_agent import ExitClickAgent
 from src.agents.payment_agent import PaymentAgent
 from src.agents.request_classification import ClassificationAgent
 from src.constants import PPC_DEVS
-from src.cruds.event_store import PostgresEventStore
-from src.depedencies import llm_client
+from src.event_store.store import PostgresEventStore
 from src.runtime.engine import Engine
 from src.schemas.interfaces import UserMessage
 from src.config import settings

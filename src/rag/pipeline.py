@@ -1,4 +1,6 @@
+from src.adapters.pg_vector import pg_vector
 from src.config import Settings
+from src.rag.embed_store import EmbedStore
 from src.rag.parsers.abstract import Parser
 from src.rag.parsers.confluence import ConfluencePageParser
 from src.rag.sources.abstract import Source
@@ -7,8 +9,7 @@ from src.rag.steps.load import LoadStep
 from src.rag.steps.parse import ParseStep
 from src.rag.steps.split import SplitStep
 from src.rag.steps.embed import EmbedStep
-from src.cruds.embedding import embedding_crud
-from src.depedencies import vector_store
+
 from langchain_text_splitters import MarkdownHeaderTextSplitter
 
 
@@ -42,7 +43,7 @@ class RagPipeline:
         load_step = LoadStep(source=self.source)
         parse_step = ParseStep(parser=self.parser)
         split_step = SplitStep(splitter=self.splitter)
-        embed_step = EmbedStep(vector_store=vector_store, embedding_crud=embedding_crud)
+        embed_step = EmbedStep(vector_store=pg_vector, embed_store=EmbedStore())
 
         # 2. Execute the pipeline by chaining the steps
         raw_pages = load_step.run()

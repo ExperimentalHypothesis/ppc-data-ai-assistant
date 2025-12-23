@@ -1,10 +1,10 @@
 from src.agents.base import Agent
-from src.state.state import GlobalState
+from src.runtime.state import GlobalState
 
 
 class PaymentAgent(Agent):
     def step(self, state: GlobalState) -> dict:
-        if state["active_domain"] != "payment":
+        if state["domain"] != "payment":
             return {}
 
         # business logic / LLM / tools
