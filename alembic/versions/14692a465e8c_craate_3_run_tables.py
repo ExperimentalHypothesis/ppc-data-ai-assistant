@@ -12,9 +12,9 @@ import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import UUID, JSONB
 
 # Import table definitions
-from src.database.tables.runs import runs_table
-from src.database.tables.state_transitions import state_transitions_table
-from src.database.tables.state_snapshots import state_snapshots_table
+from infra.database.tables import runs_table
+from infra.database.tables import state_transitions_table
+from infra.database.tables.state_snapshots import state_snapshots_table
 
 
 # revision identifiers, used by Alembic.

@@ -35,7 +35,7 @@ RUN uv sync --no-install-project
 
 COPY src src
 COPY alembic.ini alembic.ini
-COPY alembic alembic
+COPY infra/database/alembic alembic
 COPY main.py main.py
 
 ENTRYPOINT ["python", "main.py"]
@@ -54,7 +54,7 @@ WORKDIR /app
 
 COPY src src
 COPY alembic.ini alembic.ini
-COPY alembic alembic
+COPY infra/database/alembic alembic
 COPY main.py main.py
 
 ENTRYPOINT ["python", "main.py"]

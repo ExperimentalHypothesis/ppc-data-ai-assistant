@@ -3,7 +3,7 @@ from sqlalchemy import create_engine, text
 from src.config import settings
 
 
-class EmbeddingCRUD:
+class EmbedStore:
     def __init__(self):
         self.engine = create_engine(settings.postgresql)
 
@@ -20,4 +20,4 @@ class EmbeddingCRUD:
         return True
 
 
-embedding_crud = EmbeddingCRUD()
+embed_store = EmbedStore()

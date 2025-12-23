@@ -3,9 +3,9 @@ from uuid import UUID
 from typing import Optional, Tuple, List
 
 from src.config import settings
-from src.database.tables.runs import runs_table
-from src.database.tables.state_snapshots import state_snapshots_table
-from src.database.tables.state_transitions import state_transitions_table
+from infra.database.tables import runs_table
+from infra.database.tables.state_snapshots import state_snapshots_table
+from infra.database.tables import state_transitions_table
 
 from sqlalchemy.engine import Engine
 from sqlalchemy import create_engine, select

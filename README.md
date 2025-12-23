@@ -4,9 +4,25 @@ This document explains why this system is designed the way it is, what problems 
 
 ## Foundational Concept: State Model & Lifecycle
 
-This system is built around a very strict and intentional definition of **state**. Understanding this section is essential before reading the rest of the document. 
+This might look like an agentic framework, but it is not.
+It is a deterministic execution engine for non-deterministic reasoning.
 
-In this architecture, **state is not a database model, not a table, and not a mutable record**.
+A typical agent framework promises:
+* •	routing between agents
+* •	memory
+* •	tools
+* •	planning
+* •	orchestration
+
+The problem is that it does not solve:
+* •	truth
+* •	time
+* •	replay
+* •	auditability
+
+This system is built around a very strict and intentional definition of **State**. Understanding this section is essential before reading the rest of the document. 
+
+In this architecture, state is not a database model, not a table, and not a mutable record.
 
 > **State is a derived representation of truth at a specific point in time.**
 
@@ -155,31 +171,63 @@ Treating state as derived, ephemeral, and replayable is what makes this system:
 - Evolvable
 - Safe for non‑deterministic LLM behavior
 
-## Three things to know to completely understand this system
+## 3 things to know it all
+
+If you understand:
 
 - who is allowed to change state?  (the engine)
 - where truth lives? (in the derived state)
-- how to replay everythin? (from `state_transitions` table)
+- how to replay everything? (from `state_transitions` table)
 
+then you understand this system perfectly well.
 
+## Repo structure and high-level dependency diagram
 
-## Motivation
-
-### The original problem
-
-The system started as a classic service‑oriented design:
-
-* Incoming user messages (Slack)
-* A service layer orchestrating steps
-* Agents with calls to LLMs
-* Results written to multiple tables
-* Status fields updated over time
-
-This approach worked initially, but quickly run into structural problems. LLM‑based systems are probabilistic, multi‑step, and evolving. They do not fit well into a typical service tier, CRUD‑style workflows.
-
-## High‑Level Architecture
+Arrows mean “depends on / imports”.
  
-todo pictue
+![img_1.png](img_1.png)
+
+[//]: # (And separately, orthogonal to all of this.)
+[//]: # (![img_2.png]&#40;img_2.png&#41;)
+[//]: # ()
+[//]: # (Infrastructure is used by many layers, but owns nothing.)
+
+### The rules (this is the important part)
+
+#### Rule 1: Dependencies only go downward
+
+Higher layers may import lower layers.  Lower layers must not import higher ones.
+
+Benefits:
+
+* •	no cycles
+* •	testability
+* •	extractability later
+
+#### Rule 2: Runtime (the 'framework' core) knows nothing about the app domain
+
+The does not know:
+*  •	agents
+*  •	prompts
+*  •	RAG
+*  •	domains or interfaces
+
+It only knows:
+*  •	state
+*  •	deltas
+*  •	reducer
+*  •	event store
+
+#### Rule 3: Event store is NOT database code
+Event store:
+* 	•	defines append semantics
+* 	•	defines replay semantics
+* 	•	defines immutability
+
+Database:
+*  •	defines tables
+*  •	defines columns
+*  •	defines migrations
 
 
 

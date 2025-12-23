@@ -7,14 +7,13 @@ from slack_bolt.context.say import Say
 from src.agents.exit_click_agent import ExitClickAgent
 from src.agents.payment_agent import PaymentAgent
 from src.agents.request_classification import ClassificationAgent
-from src.constants import UserInterface, PPC_DEVS
+from src.constants import PPC_DEVS
 from src.cruds.event_store import PostgresEventStore
 from src.depedencies import llm_client
-from src.engine import Engine
+from src.runtime.engine import Engine
 from src.schemas.interfaces import UserMessage
 from src.config import settings
-from src.state.reducer import reducer
-from src.state.store import InMemoryStore, PostgresStore
+from src.runtime.reducer import reducer
 
 logger = logging.getLogger(__name__)
 

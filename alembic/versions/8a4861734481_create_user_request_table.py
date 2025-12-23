@@ -9,8 +9,8 @@ from typing import Sequence, Union
 
 from alembic import op
 
-from src.database.request_classification import request_classifications_table
-from src.database.user_requests import user_requests_table
+from infra.database import request_classifications_table
+from infra.database import user_requests_table
 
 # revision identifiers, used by Alembic.
 revision: str = '8a4861734481'
