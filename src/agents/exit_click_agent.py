@@ -1,5 +1,9 @@
 from src.agents.base import Agent
-from src.state.state import GlobalState
+from src.runtime.state import GlobalState
+
+
+# from src.state.state import GlobalState
+
 
 
 class ExitClickAgent(Agent):

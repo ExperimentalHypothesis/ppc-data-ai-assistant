@@ -2,7 +2,7 @@ from abc import ABC
 from instructor import Instructor, AsyncInstructor
 
 from src.config import Settings
-from src.state.state import GlobalState
+from src.runtime.state import GlobalState
 
 
 class Agent(ABC):
