@@ -36,7 +36,9 @@ class Engine:
         step = 0
 
         for agent in agents:
-            # the most important part of the whole system design
+
+            # The most important part of the whole system design
+            # Given state X and delta Y we move to Z
             delta = agent.step(state)
             if not delta:
                 continue
