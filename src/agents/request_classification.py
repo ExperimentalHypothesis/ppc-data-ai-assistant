@@ -1,9 +1,8 @@
-from instructor import Instructor, AsyncInstructor
 from src.agents.base import Agent
-from src.config import Settings
 from src.prompts import CLASSIFICATION_PROMPT
 from src.schemas.llm import RequestClassificationLLMSchema
 from src.state.state import GlobalState
+
 
 class ClassificationAgent(Agent):
     def __init__(self, client, prompt=None, settings=None):
@@ -35,9 +34,6 @@ class ClassificationAgent(Agent):
             "classification": reply.model_dump(),
             "domain": reply.domain,
             "messages": [
-                {
-                    "role": "system",
-                    "content": f"Classified as {reply.domain}"
-                }
-            ]
+                {"role": "system", "content": f"Classified as {reply.domain}"}
+            ],
         }

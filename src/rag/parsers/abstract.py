@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from typing import List, Any, TypeVar
+from typing import List, TypeVar
 
 RawDocument = TypeVar("RawDocument")
 ParsedDocument = TypeVar("ParsedDocument")

@@ -5,6 +5,7 @@ from src.rag.parsers.abstract import Parser
 
 class ParsedSlackThread(BaseModel):
     """Represents a parsed Slack thread."""
+
     content: str
     thread_ts: str
     channel_id: str

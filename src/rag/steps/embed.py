@@ -4,10 +4,12 @@ from langchain.vectorstores.base import VectorStore
 from src.rag.steps.abstract import Step
 from src.cruds.embedding import EmbeddingCRUD
 
+
 class EmbedStep(Step):
     """
     Pipeline step to embed documents and store them in a vector store.
     """
+
     def __init__(self, vector_store: VectorStore, embedding_crud: EmbeddingCRUD):
         self.vector_store = vector_store
         self.embedding_crud = embedding_crud

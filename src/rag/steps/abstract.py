@@ -2,10 +2,12 @@
 from abc import ABC, abstractmethod
 from typing import Any
 
+
 class Step(ABC):
     """
     Abstract base class for a step in the RAG pipeline.
     """
+
     @abstractmethod
     def run(self, data: Any) -> Any:
         """

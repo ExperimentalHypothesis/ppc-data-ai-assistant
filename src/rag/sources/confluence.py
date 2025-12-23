@@ -4,6 +4,7 @@ import requests
 from src.config import Settings
 from src.rag.sources.abstract import Source
 
+
 class ConfluenceSource(Source):
     """
     Loads documents from a Confluence space.
@@ -37,7 +38,7 @@ class ConfluenceSource(Source):
             print(f"Loading section '{self.page_title}' and its children.")
             return self._fetch_subsection_by_title(self.page_title)
         elif self.page_ids:
-            print(f"Loading specific page IDs.")
+            print("Loading specific page IDs.")
             return self._fetch_pages_by_ids(self.page_ids)
         else:
             print(f"Loading all pages from space '{self.space_key}'.")
@@ -56,7 +57,7 @@ class ConfluenceSource(Source):
         if not parent_page:
             print(f"Section '{title}' not found.")
             return []
-        
+
         all_pages = [parent_page]
         all_pages.extend(self._get_all_children(parent_page["id"]))
         return all_pages
@@ -70,7 +71,9 @@ class ConfluenceSource(Source):
         url = f"{self.base_url}/rest/api/content/{page_id}"
         params = {"expand": "body.storage,version,ancestors"}
         try:
-            response = requests.get(url, auth=self.auth, headers=self.headers, params=params)
+            response = requests.get(
+                url, auth=self.auth, headers=self.headers, params=params
+            )
             response.raise_for_status()
             return response.json()
         except Exception as e:
@@ -85,7 +88,9 @@ class ConfluenceSource(Source):
             "expand": "body.storage,version,ancestors",
         }
         try:
-            response = requests.get(url, auth=self.auth, headers=self.headers, params=params)
+            response = requests.get(
+                url, auth=self.auth, headers=self.headers, params=params
+            )
             response.raise_for_status()
             data = response.json()
             return data["results"][0] if data.get("results") else None
@@ -97,22 +102,27 @@ class ConfluenceSource(Source):
         children = []
         url = f"{self.base_url}/rest/api/content/{page_id}/child/page"
         params = {"expand": "body.storage,version,ancestors"}
-        
+
         while url:
             try:
-                response = requests.get(url, auth=self.auth, headers=self.headers, params=params if url else {})
+                response = requests.get(
+                    url,
+                    auth=self.auth,
+                    headers=self.headers,
+                    params=params if url else {},
+                )
                 response.raise_for_status()
                 data = response.json()
-                
+
                 for child in data.get("results", []):
                     children.append(child)
                     children.extend(self._get_all_children(child["id"]))
-                
+
                 # Check for next page
-                url = response.links.get('next', {}).get('url')
-                params = {} # Params are only for the first request
+                url = response.links.get("next", {}).get("url")
+                params = {}  # Params are only for the first request
             except Exception as e:
                 print(f"Error fetching children of page {page_id}: {e}")
-                url = None # Stop pagination on error
-        
+                url = None  # Stop pagination on error
+
         return children

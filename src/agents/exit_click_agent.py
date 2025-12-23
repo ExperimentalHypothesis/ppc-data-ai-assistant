@@ -7,8 +7,4 @@ class ExitClickAgent(Agent):
         if state["active_domain"] != "exit_click":
             return {}
 
-        return {
-            "messages": [
-                {"role": "assistant", "content": "Handling exit intent"}
-            ]
-        }
+        return {"messages": [{"role": "assistant", "content": "Handling exit intent"}]}

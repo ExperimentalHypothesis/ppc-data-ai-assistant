@@ -8,6 +8,7 @@ class LoadStep(Step):
     """
     Pipeline step to load raw data from a source.
     """
+
     def __init__(self, source: Source):
         self.source = source
 

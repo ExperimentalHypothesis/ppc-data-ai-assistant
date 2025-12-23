@@ -6,10 +6,12 @@ from langchain_text_splitters import MarkdownHeaderTextSplitter
 from src.rag.parsers.confluence import ParsedConfluencePage
 from src.rag.steps.abstract import Step
 
+
 class SplitStep(Step):
     """
     Pipeline step to split documents into smaller chunks.
     """
+
     def __init__(self, splitter: MarkdownHeaderTextSplitter):
         self.splitter = splitter
 
@@ -27,11 +29,11 @@ class SplitStep(Step):
                 "service": page.service,
             }
             splits = self.splitter.split_text(page.markdown)
-            
+
             for split in splits:
                 split.metadata.update(base_metadata)
 
             all_splits.extend(splits)
-        
+
         print(f"Split {len(pages)} pages into {len(all_splits)} chunks.")
         return all_splits

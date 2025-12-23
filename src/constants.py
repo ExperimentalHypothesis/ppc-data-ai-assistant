@@ -1,5 +1,6 @@
 from enum import StrEnum
 
+
 class UserInterface(StrEnum):
     SLACK = "slack"
     CLI = "cli"
@@ -8,6 +9,7 @@ class UserInterface(StrEnum):
     @classmethod
     def list_all(cls):
         return ", ".join(cls)
+
 
 class UserRequestStatus(StrEnum):
     PROCESSING = "processing"
@@ -18,6 +20,7 @@ class UserRequestStatus(StrEnum):
     def list_all(cls):
         return ", ".join(cls)
 
+
 class UserRequestSeverity(StrEnum):
     LOW = "low"
     MEDIUM = "medium"
@@ -27,6 +30,7 @@ class UserRequestSeverity(StrEnum):
     @classmethod
     def list_all(cls):
         return ", ".join(cls)
+
 
 class Domain(StrEnum):
     OFFER_RANK = "offer_rank"
@@ -58,5 +62,6 @@ class Domain(StrEnum):
 class Tool(StrEnum):
     CONFLUENCE_RETRIEVAL = "confluence_retrieval"
     OOR_REST_API = "oor_rest_api"
+
 
 PPC_DEVS = ["Lukas Kotatko", "Samuel Kopecký", "Filip Macek", "Martina Divinová"]

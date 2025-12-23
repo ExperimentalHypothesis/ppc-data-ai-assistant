@@ -1,4 +1,3 @@
-
 import json
 from instructor import Instructor, AsyncInstructor
 from src.agents.base import Agent
@@ -9,16 +8,18 @@ from src.agents.tools.dummy_tools import DUMMY_TOOL_SCHEMAS, DUMMY_TOOL_MAPPING
 
 
 class OfferRankAgent(Agent):
-    def __init__(self,
-                 client: Instructor | AsyncInstructor,
-                 prompt: str | None = None,
-                 settings: Settings| None = None):
+    def __init__(
+        self,
+        client: Instructor | AsyncInstructor,
+        prompt: str | None = None,
+        settings: Settings | None = None,
+    ):
         super().__init__(client, settings)
         self.prompt = prompt or OFFER_RANK_PROMPT
 
     def solve(self, request: str) -> str:
         """Handles offer-rank related requests by potentially using tools."""
-        
+
         # noinspection PyTypeChecker
         response = self.client.chat.completions.create(
             model=self.settings.LLM_MODEL,
@@ -41,7 +42,7 @@ class OfferRankAgent(Agent):
             function_name = tool_call.function.name
             function_to_call = DUMMY_TOOL_MAPPING[function_name]
             function_args = json.loads(tool_call.function.arguments)
-            
+
             # Call the function with the provided arguments
             function_response = function_to_call(**function_args)
             return f"[Tool Call] Function: {function_name}, Arguments: {function_args}\n[Tool Response] {function_response}"

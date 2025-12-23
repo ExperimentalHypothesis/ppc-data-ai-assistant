@@ -9,8 +9,5 @@ class PaymentAgent(Agent):
 
         # business logic / LLM / tools
         return {
-            "messages": [
-                {"role": "assistant", "content": "Handling payment issue"}
-            ]
+            "messages": [{"role": "assistant", "content": "Handling payment issue"}]
         }
-

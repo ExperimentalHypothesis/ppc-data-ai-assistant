@@ -2,10 +2,12 @@
 from abc import ABC, abstractmethod
 from typing import List, Dict, Any
 
+
 class Source(ABC):
     """
     Abstract base class for all data sources.
     """
+
     @abstractmethod
     def load(self) -> List[Dict[str, Any]]:
         """

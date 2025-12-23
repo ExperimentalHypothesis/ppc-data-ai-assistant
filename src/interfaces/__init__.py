@@ -2,8 +2,8 @@
 Entry points.
 
 They:
-	•	translate external events → initial state
-	•	call the engine
-	•	render output
+        •	translate external events → initial state
+        •	call the engine
+        •	render output
 
 """

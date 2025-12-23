@@ -1,4 +1,3 @@
-import sqlalchemy as sa
 from sqlalchemy.schema import MetaData
 
 # This is the single MetaData object that all SQLAlchemy Core tables should use.

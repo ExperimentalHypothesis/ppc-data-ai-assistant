@@ -35,6 +35,7 @@ class EventStore:
     def load_latest_snapshot(self, run_id: UUID) -> Optional[Tuple[int, dict]]:
         raise NotImplementedError
 
+
 class PostgresEventStore:
     def __init__(self, engine: Engine | None = None):
         self.engine = engine or create_engine(settings.postgresql)
@@ -95,24 +96,26 @@ class PostgresEventStore:
     # -------------------------
 
     def save_snapshot(self, run_id: uuid.UUID, step: int, state: dict) -> None:
-        stmt = insert(state_snapshots_table).values(
-            run_id=run_id,
-            step=step,
-            state=state,
-        ).on_conflict_do_update(
-            index_elements=[state_snapshots_table.c.run_id],
-            set_={
-                "step": step,
-                "state": state,
-            },
+        stmt = (
+            insert(state_snapshots_table)
+            .values(
+                run_id=run_id,
+                step=step,
+                state=state,
+            )
+            .on_conflict_do_update(
+                index_elements=[state_snapshots_table.c.run_id],
+                set_={
+                    "step": step,
+                    "state": state,
+                },
+            )
         )
 
         with self.engine.begin() as conn:
             conn.execute(stmt)
 
-    def load_latest_snapshot(
-        self, run_id: uuid.UUID
-    ) -> Optional[Tuple[int, dict]]:
+    def load_latest_snapshot(self, run_id: uuid.UUID) -> Optional[Tuple[int, dict]]:
         stmt = select(
             state_snapshots_table.c.step,
             state_snapshots_table.c.state,

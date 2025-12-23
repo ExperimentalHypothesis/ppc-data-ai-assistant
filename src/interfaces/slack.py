@@ -19,16 +19,15 @@ logger = logging.getLogger(__name__)
 
 app = App(token=settings.SLACK_BOT_TOKEN)
 
+
 def extract_message_data(message: dict) -> UserMessage:
     """Extract structured data from a Slack message event."""
     user_id = message["user"]
     user_info_result = app.client.users_info(user=user_id)
     user_name = user_info_result["user"]["real_name"]
 
-    return UserMessage(
-        message=message["text"],
-        user_name=user_name
-    )
+    return UserMessage(message=message["text"], user_name=user_name)
+
 
 @app.event("message")
 def handle_message_events(say: Say, message: dict):
@@ -42,17 +41,13 @@ def handle_message_events(say: Say, message: dict):
         return
 
     store = PostgresEventStore()
-    engine = Engine(
-        reducer=reducer,
-        store=store
-
-    )
+    engine = Engine(reducer=reducer, store=store)
 
     initial_state = {
         "request": message_data.message,
         "user_name": message_data.user_name,
         "user_interface": "slack",
-        "messages": []
+        "messages": [],
     }
 
     run_id, final_state = engine.run(
@@ -71,4 +66,3 @@ def handle_message_events(say: Say, message: dict):
 def run():
     handler = SocketModeHandler(app, app_token=settings.SLACK_APP_TOKEN)
     handler.start()
-

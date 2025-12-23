@@ -65,7 +65,7 @@ if __name__ == "__main__":
             ("##", "Header 2"),
             ("###", "Header 3"),
         ],
-        strip_headers=False
+        strip_headers=False,
     )
 
     # 2. Configure the source
