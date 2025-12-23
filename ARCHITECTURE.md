@@ -129,7 +129,7 @@ graph TD
     * Agent observes `State`.
     * Agent generates a `Delta` (e.g., `{"thought": "Searching...", "tool": "search"}`).
 5.  **Commit:** Engine saves `Delta` to `state_transitions`.
-6.  **Reduce:** Engine calls `State = Reducer(State, Delta)`.
+6.  **Reduce:** Engine applies `Delta` which updates state `NewState = Reducer(CurrentState, Delta)`.
 7.  **Repeat:** The loop continues until a termination condition is met.
 
 ---
