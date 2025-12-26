@@ -1,13 +1,12 @@
 from src.agents.base import Agent
 from src.runtime.state import GlobalState
+from src.schemas.events.base import Event
 
 
 class PaymentAgent(Agent):
-    def step(self, state: GlobalState) -> dict:
+    def step(self, state: GlobalState) -> list[Event]:
         if state["domain"] != "payment":
-            return {}
+            return []
 
         # business logic / LLM / tools
-        return {
-            "messages": [{"role": "assistant", "content": "Handling payment issue"}]
-        }
+        return [ ]

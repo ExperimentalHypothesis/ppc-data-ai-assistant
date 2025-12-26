@@ -51,6 +51,7 @@ class OfferRankAgent(Agent):
         return response_message.content
 
 
+
 if __name__ == "__main__":
     agent = OfferRankAgent(client=llm_client)
     # Test a request that should trigger a tool

@@ -47,15 +47,22 @@ class ClassificationAgent(Agent):
         """
 
         return [
-            DomainClassifiedEvent( # This is a business-level truth.
+
+            # This is a business-level truth.
+            DomainClassifiedEvent(
                 domain=llm_output.domain,
                 confidence=llm_output.confidence,
-                reasoning=llm_output.reasoning
+                reasoning=llm_output.reasoning,
+                severity=llm_output.severity
             ),
-            NextAgentSelectedEvent( # This is branching logic, independent of classification logic
+
+            # This is branching logic, independent of classification logic
+            NextAgentSelectedEvent(
                 next_agent=llm_output.domain + "_agent"
             ),
-            MessageAddedEvent( # This is conversation state, not reasoning. Used in Conversation / UX
+
+            # This is conversation state, not reasoning. May be used in UX or turned off
+            MessageAddedEvent(
                 role="system",
                 content=f"Classified as {llm_output.domain}"
             )

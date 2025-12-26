@@ -36,22 +36,25 @@ class Engine:
         step = 0
 
         for agent in agents:
-
-            # The most important part of the whole system design
-            # Given state X and delta Y we move to Z
-            delta = agent.step(state)
-            if not delta:
+            events = agent.step(state)
+            print(events)
+            if not events:
                 continue
 
             step += 1
-            self.store.append_transition(
+
+            # Persist events (facts)
+            self.store.append_events(
                 run_id=run_id,
                 step=step,
                 agent_name=agent.__class__.__name__,
-                delta=delta,
+                events=events,
             )
 
-            state = self.reducer(state, delta)
+            # Apply events deterministically
+            for event in events:
+                state = self.reducer(state, event)
+
             self.store.save_snapshot(run_id, step, state)
 
         return run_id, state

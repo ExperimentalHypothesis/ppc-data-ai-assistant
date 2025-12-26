@@ -1,8 +1,24 @@
 import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import JSONB, UUID
-from sqlalchemy.schema import MetaData
 
-sa_metadata = MetaData()
+from src.event_store.metadata import sa_metadata
+
+
+"""
+Snapshots are:
+	•	a cache
+	•	an optimization
+	•	derivable
+	•	disposable
+
+“The fully reduced state after applying all events up to step N”
+
+So snapshots stay state-centric, not event-centric.
+
+Snapshots are overwriteable.
+Events are not.
+
+"""
 
 
 state_snapshots_table = sa.Table(
@@ -13,18 +29,19 @@ state_snapshots_table = sa.Table(
         UUID(as_uuid=True),
         sa.ForeignKey("runs.id"),
         primary_key=True,
-        comment="Foreign key to the runs table, part of composite primary key",
+        comment="Run this snapshot belongs to",
     ),
     sa.Column(
         "step",
         sa.Integer,
-        comment="The sequential step number within a run, part of composite primary key",
+        nullable=False,
+        comment="Last engine step included in this snapshot",
     ),
     sa.Column(
         "state",
         JSONB,
         nullable=False,
-        comment="The full state of the engine at this step",
+        comment="Fully reduced state at this step",
     ),
     sa.Column(
         "created_at",

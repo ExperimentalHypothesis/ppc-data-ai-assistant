@@ -12,38 +12,12 @@ from sqlalchemy.dialects.postgresql import insert
 from src.event_store.tables.runs import runs_table
 from src.event_store.tables.state_snapshots import state_snapshots_table
 from src.event_store.tables.state_transitions import state_transitions_table
-
-
-class EventStore:
-    def create_run(self, initial_state: dict) -> UUID:
-        raise NotImplementedError
-
-    def append_transition(
-        self,
-        run_id: UUID,
-        step: int,
-        agent_name: str,
-        delta: dict,
-    ) -> None:
-        raise NotImplementedError
-
-    def load_transitions(self, run_id: UUID) -> List[dict]:
-        raise NotImplementedError
-
-    def save_snapshot(self, run_id: UUID, step: int, state: dict) -> None:
-        raise NotImplementedError
-
-    def load_latest_snapshot(self, run_id: UUID) -> Optional[Tuple[int, dict]]:
-        raise NotImplementedError
+from src.schemas.events.base import Event
 
 
 class PostgresEventStore:
     def __init__(self, engine: Engine | None = None):
         self.engine = engine or create_engine(settings.postgresql)
-
-    # -------------------------
-    # Runs
-    # -------------------------
 
     def create_run(self, initial_state: dict) -> uuid.UUID:
         run_id = uuid.uuid4()
@@ -58,43 +32,45 @@ class PostgresEventStore:
 
         return run_id
 
-    # -------------------------
-    # Transitions (events)
-    # -------------------------
-
-    def append_transition(
+    def append_events(
         self,
         run_id: uuid.UUID,
         step: int,
         agent_name: str,
-        delta: dict,
+        events: list[Event],
     ) -> None:
-        stmt = insert(state_transitions_table).values(
-            id=uuid.uuid4(),
-            run_id=run_id,
-            step=step,
-            agent_name=agent_name,
-            delta=delta,
-        )
+
+        rows = [
+            {
+                "id": uuid.uuid4(),
+                "run_id": run_id,
+                "step": step,
+                "agent_name": agent_name,
+                "event_type": event.event_type,
+                "payload": event.model_dump(mode="json"),
+            }
+            for event in events
+        ]
+
+        stmt = insert(state_transitions_table).values(rows)
 
         with self.engine.begin() as conn:
             conn.execute(stmt)
 
-    def load_transitions(self, run_id: uuid.UUID) -> List[dict]:
+    def load_events(self, run_id: uuid.UUID) -> list[dict]:
         stmt = (
             select(state_transitions_table)
             .where(state_transitions_table.c.run_id == run_id)
-            .order_by(state_transitions_table.c.step)
+            .order_by(
+                state_transitions_table.c.step,
+                state_transitions_table.c.id,
+            )
         )
 
         with self.engine.connect() as conn:
             rows = conn.execute(stmt).mappings().all()
 
         return list(rows)
-
-    # -------------------------
-    # Snapshots (cache)
-    # -------------------------
 
     def save_snapshot(self, run_id: uuid.UUID, step: int, state: dict) -> None:
         stmt = (

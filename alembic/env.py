@@ -35,9 +35,8 @@ config.set_main_option("sqlalchemy.url", POSTGRES_URI)
 # --- END: Inject the connection URL ---
 
 # for 'autogenerate' support
-# from myapp import mymodel
-# target_metadata = mymodel.Base.metadata
-target_metadata = None
+from src.event_store.metadata import sa_metadata
+target_metadata = sa_metadata
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:

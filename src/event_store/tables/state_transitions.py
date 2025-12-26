@@ -1,8 +1,7 @@
 import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import JSONB, UUID
-from sqlalchemy.schema import MetaData
 
-sa_metadata = MetaData()
+from src.event_store.metadata import sa_metadata
 
 """
 This table is sacred
@@ -11,6 +10,14 @@ This table is sacred
 	•	Never updated
 	•	Never deleted
 
+Each row represent one immutable fact:
+	•	who caused it
+	•	when
+	•	in what run
+	•	in what order
+	•	what kind of fact it is
+	•	its payload
+	
 """
 state_transitions_table = sa.Table(
     "state_transitions",
@@ -19,7 +26,7 @@ state_transitions_table = sa.Table(
         "id",
         UUID(as_uuid=True),
         primary_key=True,
-        comment="Primary key for the state transition",
+        comment="Primary key for the event",
     ),
     sa.Column(
         "run_id",
@@ -33,26 +40,32 @@ state_transitions_table = sa.Table(
         "step",
         sa.Integer,
         nullable=False,
-        comment="The sequential step number within a run",
+        comment="Engine step number within a run",
     ),
     sa.Column(
         "agent_name",
         sa.Text,
         nullable=False,
-        comment="Name of the agent that produced this transition",
+        comment="Agent that emitted this event",
     ),
     sa.Column(
-        "delta",
+        "event_type",
+        sa.Text,
+        nullable=False,
+        comment="Discriminator for the event type",
+    ),
+    sa.Column(
+        "payload",
         JSONB,
         nullable=False,
-        comment="The partial state change (delta) produced by the agent",
+        comment="Event payload (validated Pydantic model dump)",
     ),
     sa.Column(
         "created_at",
         sa.DateTime,
         server_default=sa.func.now(),
         nullable=False,
-        comment="Timestamp when the transition was recorded",
+        comment="Timestamp when the event was recorded",
     ),
-    sa.UniqueConstraint("run_id", "step", name="uq_run_id_step"),
+    sa.Index("ix_run_step", "run_id", "step"),
 )
