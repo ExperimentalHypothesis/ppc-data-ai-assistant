@@ -3,6 +3,16 @@ from src.schemas.events.base import Event
 
 
 def reducer(state: GlobalState, event: Event) -> GlobalState:
+    """
+    This is the only place where *the TRUTH* can change.
+
+    Its responsibility is huge and so by design it is a 'trivially simple' function.
+    The simplicity is a feature, not a limitation.
+    It should stay this dumb forever.
+
+    It answers one question:
+        “Given that this fact (Event) is true, what does the world (State) look like?”
+    """
     new_state = state.copy()
 
     match event.event_type:

@@ -1,8 +1,9 @@
 from src.agents.base import Agent
+from src.config import settings
 from src.prompts import CLASSIFICATION_PROMPT
 
 from src.runtime.state import GlobalState
-from src.schemas.events.base import Event, NextAgentSelectedEvent, MessageAddedEvent
+from src.schemas.events.base import Event, NextAgentSelectedEvent, MessageAddedEvent, PromptUsedEvent
 from src.schemas.events.classification import DomainClassifiedEvent
 from src.schemas.llm.classification import ClassificationLLMOutput
 
@@ -47,8 +48,16 @@ class ClassificationAgent(Agent):
         """
 
         return [
+            # This is the infra-level truth.
+            PromptUsedEvent(
+                agent_name="classification_agent",
+                prompt_name="classification_prompt",
+                prompt_version="v1",
+                prompt_message=self.prompt,
+                model=settings.LLM_MODEL
+            ),
 
-            # This is a business-level truth.
+            # This is a domain/business-level truth.
             DomainClassifiedEvent(
                 domain=llm_output.domain,
                 confidence=llm_output.confidence,
@@ -56,7 +65,7 @@ class ClassificationAgent(Agent):
                 severity=llm_output.severity
             ),
 
-            # This is branching logic, independent of classification logic
+            # This is branching logic truth.
             NextAgentSelectedEvent(
                 next_agent=llm_output.domain + "_agent"
             ),

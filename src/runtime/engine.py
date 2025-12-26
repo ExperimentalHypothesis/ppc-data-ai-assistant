@@ -37,7 +37,6 @@ class Engine:
 
         for agent in agents:
             events = agent.step(state)
-            print(events)
             if not events:
                 continue
 

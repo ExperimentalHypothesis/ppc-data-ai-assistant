@@ -5,8 +5,9 @@ from slack_bolt.adapter.socket_mode import SocketModeHandler
 from slack_bolt.context.say import Say
 
 from src.adapters.llm import llm_client
-from src.agents.exit_click_agent import ExitClickAgent
-from src.agents.payment_agent import PaymentAgent
+from src.agents.exit_click import ExitClickAgent
+from src.agents.offer_rank import OfferRankAgent
+from src.agents.payment import PaymentAgent
 from src.agents.classification import ClassificationAgent
 from src.constants import PPC_DEVS
 from src.event_store.store import PostgresEventStore
@@ -54,6 +55,7 @@ def handle_message_events(say: Say, message: dict):
         initial_state=initial_state,
         agents=[
             ClassificationAgent(llm_client),
+            OfferRankAgent(llm_client),
             PaymentAgent(llm_client),
             ExitClickAgent(llm_client),
         ],
