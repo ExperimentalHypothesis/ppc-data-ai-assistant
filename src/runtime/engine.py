@@ -12,7 +12,7 @@ class Engine:
 
         Agenti navrhují změny. Engine řídí jejich aplikaci v čase. Stav je pravda.
 
-    ANALOGIE:
+        ANALOGIE:
         •	Agent = svědek
         •	Delta = výpověď
         •	Engine = soudní zapisovatel
@@ -22,7 +22,7 @@ class Engine:
 
         Engine nic nevi.
         Agent nic nemuze.
-        Reducer je jediny zakone
+        Reducer je jediny zakon.
     """
 
     def __init__(self, reducer, store):

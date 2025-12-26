@@ -7,7 +7,7 @@ from slack_bolt.context.say import Say
 from src.adapters.llm import llm_client
 from src.agents.exit_click_agent import ExitClickAgent
 from src.agents.payment_agent import PaymentAgent
-from src.agents.request_classification import ClassificationAgent
+from src.agents.classification import ClassificationAgent
 from src.constants import PPC_DEVS
 from src.event_store.store import PostgresEventStore
 from src.runtime.engine import Engine

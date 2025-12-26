@@ -3,7 +3,7 @@ from datetime import datetime
 
 from src.constants import UserInterface, UserRequestStatus
 from src.schemas.interfaces import UserMessage
-from src.schemas.llm import RequestClassificationLLMSchema
+from src.schemas.llm import RequestClassificationLLMOutput
 
 
 class UserRequestCreateSchema(UserMessage):
@@ -22,7 +22,7 @@ class UserRequestDBSchema(UserRequestCreateSchema):
     created_at: datetime
 
 
-class RequestClassificationCreateSchema(RequestClassificationLLMSchema):
+class RequestClassificationCreateSchema(RequestClassificationLLMOutput):
     """DB schema for storing LLM classification results."""
 
     user_request_id: int = Field(description="Foreign key to user_requests table")

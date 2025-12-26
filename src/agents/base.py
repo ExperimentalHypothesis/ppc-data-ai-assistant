@@ -3,6 +3,7 @@ from instructor import Instructor, AsyncInstructor
 
 from src.config import Settings
 from src.runtime.state import GlobalState
+from src.schemas.events.base import Event
 
 
 class Agent(ABC):
@@ -12,5 +13,5 @@ class Agent(ABC):
         self.client = client
         self.settings = settings or Settings()
 
-    def step(self, state: GlobalState) -> dict:
+    def step(self, state: GlobalState) -> list[Event]:
         raise NotImplementedError
