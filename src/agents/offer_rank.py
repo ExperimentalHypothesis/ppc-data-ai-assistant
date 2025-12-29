@@ -129,6 +129,7 @@ class OfferRankAgent(Agent):
     def __init__(self, client, prompt=None, settings=None):
         super().__init__(client, settings)
         self.prompt = prompt or OFFER_RANK_PROMPT
+        self.name = "offer_rank_agent"
 
     def step(self, state: GlobalState) -> list[Event]:
 
@@ -155,7 +156,7 @@ class OfferRankAgent(Agent):
             )
             return events
 
-        # 3. Reasoning with known facts
+        # noinspection PyTypeChecker
         llm_output = self.client.chat.completions.create(
             model=self.settings.LLM_MODEL,
             response_model=OfferRankingLLMOutput,

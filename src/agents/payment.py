@@ -1,12 +1,88 @@
 from src.agents.base import Agent
+from src.constants import Domain
+from src.prompts import PAYMENT_PLAN_PROMPT
 from src.runtime.state import GlobalState
-from src.schemas.events.base import Event
+from src.schemas.events.base import Event, ToolCallRequestedEvent, MessageAddedEvent
+from src.schemas.events.payment import PaymentPlanProposedEvent
+from src.schemas.events.tools import RagQueryRequestedEvent
+from src.schemas.llm.payment import PaymentPlanLLMOutput
 
 
 class PaymentAgent(Agent):
+    """
+    PaymentAgent responsibilities:
+    - interpret payment-related issues
+    - synthesize a remediation plan
+    - emit immutable plan event
+
+    It will:
+	• NOT execute tools directly
+	• NOT modify state directly
+	• ONLY emit facts (events)
+
+    Flow:
+       User request
+       ↓
+    ClassificationAgent
+       → DomainClassifiedEvent
+       ↓
+    PaymentAgent (1st pass)
+       Checks for RAG results in state. If missing:
+       → ToolCallRequestedEvent(tool_name='confluence_rag_search', ...)
+       ↓
+    Engine executes RAG search
+       → ToolResultReceivedEvent
+       ↓
+    Reducer adds results to state
+       ↓
+    PaymentAgent (2nd pass)
+       Uses RAG results as context for LLM call
+       → PaymentPlanProposedEvent
+       → MessageAddedEvent (not implemented yet)
+    """
+
+    def __init__(self, client, prompt=None, settings=None):
+        super().__init__(client, settings)
+        self.prompt = prompt or PAYMENT_PLAN_PROMPT
+        self.name = "payment_agent"
+
     def step(self, state: GlobalState) -> list[Event]:
-        if state["domain"] != "payment":
+        if state["domain"] != Domain.PAYMENT:
             return []
 
-        # business logic / LLM / tools
-        return [ ]
+        # First pass → request knowledge
+        if "rag_documents" not in state:
+            return [
+                RagQueryRequestedEvent(
+                    query=state["request"],
+                    top_k=5,
+                )
+            ]
+
+        # Second pass → reason
+        context = "\n\n".join(
+            doc["content"] for doc in state["rag_documents"]
+        )
+
+        # noinspection PyTypeChecker
+        llm_output = self.client.chat.completions.create(
+            model=self.settings.LLM_MODEL,
+            response_model=PaymentPlanLLMOutput,
+            messages=[
+                {"role": "system", "content": self.prompt},
+                {"role": "system", "content": f"Internal docs:\n{context}"},
+                {"role": "user", "content": state["request"]},
+            ],
+        )
+
+        return [
+            PaymentPlanProposedEvent(
+                plan=llm_output.plan,
+                reasoning=llm_output.reasoning,
+            ),
+            MessageAddedEvent(
+                role="assistant",
+                content=llm_output.user_message,
+            ),
+        ]
+

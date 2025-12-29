@@ -9,3 +9,4 @@ pg_vector = PGVector(
     ),
     connection=settings.postgresql,
 )
+

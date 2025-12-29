@@ -31,4 +31,15 @@ def reducer(state: GlobalState, event: Event) -> GlobalState:
         case "next_agent_selected":
             new_state["next_agent"] = event.next_agent
 
+        case "payment_plan_proposed":
+            new_state["payment_plan"] = {
+                "title": event.title,
+                "steps": [step.model_dump() for step in event.steps],
+                "reasoning": event.reasoning,
+            }
+
+        case "rag_query_requested":
+            # nothing changes yet (request ≠ result)
+            pass
+
     return new_state

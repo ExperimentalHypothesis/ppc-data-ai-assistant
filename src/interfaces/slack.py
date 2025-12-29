@@ -10,7 +10,7 @@ from src.agents.offer_rank import OfferRankAgent
 from src.agents.payment import PaymentAgent
 from src.agents.classification import ClassificationAgent
 from src.constants import PPC_DEVS
-from src.event_store.store import PostgresEventStore
+from src.event_store.event_store import PostgresEventStore
 from src.runtime.engine import Engine
 from src.schemas.interfaces import UserMessage
 from src.config import settings
@@ -42,7 +42,7 @@ def handle_message_events(say: Say, message: dict):
         return
 
     store = PostgresEventStore()
-    engine = Engine(reducer=reducer, store=store)
+    engine = Engine(reducer=reducer, event_store=store)
 
     initial_state = {
         "request": message_data.message,

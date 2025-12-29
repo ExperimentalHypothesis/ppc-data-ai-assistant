@@ -1,3 +1,7 @@
+from src.agents.base import Agent
+from src.schemas.events.tools import RagResultReceivedEvent
+
+
 class Engine:
     """
     Notice:
@@ -25,35 +29,66 @@ class Engine:
         Reducer je jediny zakon.
     """
 
-    def __init__(self, reducer, store):
+    def __init__(self, reducer, event_store, embed_store):
         self.reducer = reducer
-        self.store = store
+        self.event_store = event_store
+        self.embed_store = embed_store
+
 
     def run(self, agents, initial_state):
-        run_id = self.store.create_run(initial_state)
-
+        run_id = self.event_store.create_run(initial_state)
         state = initial_state
         step = 0
 
-        for agent in agents:
+        while True:
+            agent_name = state.get("next_agent")
+            agent = self._resolve_agent(agent_name, agents)
+
             events = agent.step(state)
             if not events:
-                continue
+                break
 
-            step += 1
-
-            # Persist events (facts)
-            self.store.append_events(
-                run_id=run_id,
-                step=step,
-                agent_name=agent.__class__.__name__,
-                events=events,
-            )
-
-            # Apply events deterministically
             for event in events:
-                state = self.reducer(state, event)
+                step += 1
 
-            self.store.save_snapshot(run_id, step, state)
+                # Persist original event
+                self.event_store.append_transition(
+                    run_id=run_id,
+                    step=step,
+                    agent_name=agent.__class__.__name__,
+                    event=event,
+                )
+
+                # Tool execution lives HERE
+                if event.event_type == "rag_query_requested":
+                    docs = self.rag.search(
+                        query=event.query,
+                        top_k=event.top_k,
+                    )
+
+                    tool_event = RagResultReceivedEvent(
+                        documents=docs
+                    )
+
+                    step += 1
+                    self.event_store.append_transition(
+                        run_id=run_id,
+                        step=step,
+                        agent_name="Engine",
+                        event=tool_event,
+                    )
+
+                    state = self.reducer(state, tool_event)
+                    self.event_store.save_snapshot(run_id, step, state)
+                    continue
+
+                state = self.reducer(state, event)
+                self.event_store.save_snapshot(run_id, step, state)
 
         return run_id, state
+
+    def _resolve_agent(self, agent_name: str, agents: list[Agent]) -> Agent:
+        for agent in agents:
+            if agent.name == agent_name:
+                return agent
+        raise RuntimeError(f"No agent found for {agent_name}")
