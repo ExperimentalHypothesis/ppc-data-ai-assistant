@@ -56,13 +56,14 @@ The shape of truth.
 * **Definition:** A strongly-typed structure (TypedDict/Pydantic) that defines exactly what information is available to Agents at any given time.
 * **Content:** It holds the accumulated context: message history, current domain classification, slot values, and system flags.
 
-### 5. The Event Store (`src/event_store/`)
+### 5. The Persistence (`src/persistence/`)
 The persistence layer.
-* **Role:** The Scribe.
+* **Role:** Embedded knowledge retrieval & The audit log.
 * **Tables:**
     * `runs`: The immutable request.
     * `state_transitions`: The append-only log of Events.
     * `state_snapshots`: Disposable cache.
+    * `pg_embedings`: Internal knowledge as vector space.
 
 ### 6. The RAG Module (`src/rag/`)
 The knowledge ingestion and retrieval subsystem.
