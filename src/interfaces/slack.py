@@ -10,7 +10,7 @@ from src.agents.offer_rank import OfferRankAgent
 from src.agents.payment import PaymentAgent
 from src.agents.classification import ClassificationAgent
 from src.constants import PPC_DEVS
-from src.event_store.event_store import PostgresEventStore
+from src.persistence.event_store import PostgresEventStore
 from src.runtime.engine import Engine
 from src.schemas.interfaces import UserMessage
 from src.config import settings

@@ -1,6 +1,6 @@
 from src.adapters.pg_vector import pg_vector
 from src.config import Settings
-from src.rag.embed_store import EmbedStore
+from src.persistence.embed_store import EmbedStore
 from src.rag.parsers.abstract import Parser
 from src.rag.parsers.confluence import ConfluencePageParser
 from src.rag.sources.abstract import Source
@@ -43,7 +43,7 @@ class RagPipeline:
         load_step = LoadStep(source=self.source)
         parse_step = ParseStep(parser=self.parser)
         split_step = SplitStep(splitter=self.splitter)
-        embed_step = EmbedStep(vector_store=pg_vector, embed_store=EmbedStore())
+        embed_step = EmbedStep(embed_store=EmbedStore(pg_vector))
 
         # 2. Execute the pipeline by chaining the steps
         raw_pages = load_step.run()

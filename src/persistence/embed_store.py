@@ -1,5 +1,6 @@
 from sqlalchemy import create_engine, text
 
+from src.adapters.pg_vector import pg_vector
 from src.config import settings
 from langchain_postgres import PGVector
 
@@ -21,6 +22,9 @@ class EmbedStore:
             return False
         return True
 
+    def add_documents(self, documents):
+        self.vector_store.add_documents(documents)
+
     def search(self, query: str, top_k: int = 5):
         """
         Semantic knowledge retrieval.
@@ -29,4 +33,4 @@ class EmbedStore:
 
 
 
-embed_store = EmbedStore()
+embed_store = EmbedStore(pg_vector)

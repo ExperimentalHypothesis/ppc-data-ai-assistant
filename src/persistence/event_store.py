@@ -9,9 +9,9 @@ from sqlalchemy import create_engine, select
 
 from sqlalchemy.dialects.postgresql import insert
 
-from src.event_store.tables.runs import runs_table
-from src.event_store.tables.state_snapshots import state_snapshots_table
-from src.event_store.tables.state_transitions import state_transitions_table
+from src.persistence.tables.runs import runs_table
+from src.persistence.tables.state_snapshots import state_snapshots_table
+from src.persistence.tables.state_transitions import state_transitions_table
 from src.schemas.events.base import Event
 
 

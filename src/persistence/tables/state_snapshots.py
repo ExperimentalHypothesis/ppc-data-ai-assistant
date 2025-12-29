@@ -1,7 +1,7 @@
 import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 
-from src.event_store.metadata import sa_metadata
+from src.persistence.metadata import sa_metadata
 
 
 """

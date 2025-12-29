@@ -5,4 +5,4 @@ from sqlalchemy.schema import MetaData
 sa_metadata = MetaData()
 
 # Import all the table modules here so that Alembic can discover them.
-from src.event_store.tables import runs, state_snapshots, state_transitions
+from src.persistence.tables import runs, state_snapshots, state_transitions
