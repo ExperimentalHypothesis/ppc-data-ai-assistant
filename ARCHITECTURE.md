@@ -12,18 +12,18 @@ In this architecture, **State** is not a database row that you update. It is a c
 
 ### 1. State is not stored as truth
 We do not store the "current status" of a conversation as the authoritative record.
-* **Stored:** The sequence of events (deltas) and the initial facts.
+* **Stored:** The sequence of events and the initial facts.
 * **Derived:** The current context, decisions, and answers.
 
 > **Invariant:** If you delete all derived data (snapshots), the system can reconstruct the exact state by replaying the event log.
 
 ### 2. The Three Forms of State
 
-| Form | Location | Mutable? | Purpose |
-| :--- | :--- | :--- | :--- |
+| Form | Location | Mutable? | Purpose                                                             |
+| :--- | :--- | :--- |:--------------------------------------------------------------------|
 | **Initial State** | `runs` table | ❌ No | The hard facts known before execution started (e.g., User Request). |
-| **Derived State** | Memory (Runtime) | ⚠️ Ephemeral | The current context produced by `Reducer(State, Delta)`. |
-| **Snapshot** | `state_snapshots` | ✅ Cache | A performance optimization to avoid replaying history from $t=0$. |
+| **Derived State** | Memory (Runtime) | ⚠️ Ephemeral | The current context produced by `Reducer(State, Event)`.            |
+| **Snapshot** | `state_snapshots` | ✅ Cache | A performance optimization to avoid replaying history from $t=0$.   |
 
 ### 3. Monotonic Evolution
 State only moves forward. We never "fix" a mistake in the database; we append a new event that corrects it. This provides a perfect audit trail of the AI's reasoning process.
@@ -41,13 +41,13 @@ The sovereign authority of the system.
 ### 2. The Agents (`src/agents/`)
 The place where LLM lives. The source of reasoning (and non-determinism).
 * **Role:** The Proposer.
-* **Constraints:** Agents **cannot** change state directly. They can only *propose* a change by returning a **Delta**.
-* **Purity:** Agents are stateless. `Agent(State) -> Delta`.
+* **Constraints:** Agents **cannot** change state directly. They can only *propose* a change by returning a **Event**.
+* **Purity:** Agents are stateless. `Agent(State) -> Events`.
 
 ### 3. The Reducer (`src/runtime/reducer.py`)
 The logic of state evolution.
 * **Role:** The Law.
-* **Function:** `(Current State, Delta) -> New State`.
+* **Function:** `(Current State, Event) -> New State`.
 * **Properties:** Pure function, deterministic, synchronous.
 
 ### 4. The Global State (`src/runtime/state.py`)
@@ -61,7 +61,7 @@ The persistence layer.
 * **Role:** The Scribe.
 * **Tables:**
     * `runs`: The immutable request.
-    * `state_transitions`: The append-only log of Deltas.
+    * `state_transitions`: The append-only log of Events.
     * `state_snapshots`: Disposable cache.
 
 ### 6. The RAG Module (`src/rag/`)
@@ -96,15 +96,15 @@ To maintain maintainability, we enforce strict architectural boundaries. Arrows 
 graph TD
     
     subgraph "Core Runtime - Domain Agnostic"
-        Engine -- "Persists Delta" --> Store[(Event Store)]
-        Engine -- "Applies Delta" --> Reducer
+        Engine -- "Persists Events" --> Store[(Event Store)]
+        Engine -- "Applies Events" --> Reducer
         Reducer --> |Returns New| State[Global State]
     end
 
     subgraph "Domain Logic"
         Engine -- "Passes State" --> Agents
-        Agents -- "Proposes" --> Delta
-        Delta -- "Returns to" --> Engine
+        Agents -- "Proposes" --> Event
+        Event -- "Returns to" --> Engine
     end
 
     subgraph "RAG (Pipes & Filters)"
@@ -128,10 +128,63 @@ graph TD
 3.  **Rehydration:** Engine loads past events (if continuing) or starts fresh.
 4.  **Agent Step:**
     * Agent observes `State`.
-    * Agent generates a `Delta` (e.g., `{"thought": "Searching...", "tool": "search"}`).
-5.  **Commit:** Engine saves `Delta` to `state_transitions`.
-6.  **Reduce:** Engine applies `Delta` which updates state `NewState = Reducer(CurrentState, Delta)`.
+    * Agent generates a `Event` (e.g., `{"thought": "Searching...", "tool": "search"}`).
+5.  **Commit:** Engine saves `Event` to `state_transitions`.
+6.  **Reduce:** Engine applies `Event` which updates state `NewState = Reducer(CurrentState, Event)`.
 7.  **Repeat:** The loop continues until a termination condition is met.
+
+
+## Agents and tool calling
+In an event-sourcing architecture, it's crucial to keep agents deterministic and free of side effects. Direct tool
+  calls would violate this principle. Instead, we can integrate tool calling by treating them as a series of events.
+
+  Here is a high-level overview of the pattern:
+
+   1. Agent Requests a Tool Call: The agent's role is to determine when a tool is needed based on the current state.
+      When it identifies a missing piece of information, it doesn't call the tool directly. Instead, it emits a
+      ToolCallRequestedEvent. This event is a declaration of need, specifying the tool's name and its arguments.
+
+   2. Engine Executes the Tool: A separate component, "Engine" or "Tool Executor," is
+      responsible for handling these events. It listens for ToolCallRequestedEvents, executes the corresponding tool
+      (the side effect), and captures the output.
+
+   3. Engine Emits Result: After the tool runs, the engine emits a ToolResultReceivedEvent containing the outcome of
+      the tool execution.
+
+   4. State Is Updated: A "Reducer" function takes the ToolResultReceivedEvent and updates the global state with the
+      new information.
+
+   5. Agent Re-runs with Updated State: The agent's step function is invoked again. This time, the state contains the
+      necessary information (e.g., product_details). The agent can now proceed with its core logic, such as calling
+      the LLM to rank offers and emitting the final OffersRankedEvent.
+
+  This ensures that agents are pure functions: their output (a list of events) depends only on their input
+  (the state). This makes your system replayable, testable, and easier to reason about. As your code comments
+  suggest, "Agents don’t 'call tools'. Agents declare missing facts. The engine resolves them."
+
+
+
+## Canonical rule
+
+Any interaction with external, mutable systems must be modeled as events executed by the engine.
+
+That includes:
+	•	RAG
+	•	APIs
+	•	databases
+	•	tools
+	•	clocks
+	•	randomness
+
+LLMs are already non-deterministic, but:
+	•	their inputs must be deterministic
+	•	their outputs must be recorded
+
+In this architecture:
+	•	LLMs never execute tools
+	•	Agents never execute tools
+	•	Tools are not schemas
+	•	Tools are engine capabilities
 
 ---
 
@@ -143,3 +196,6 @@ By using Event Sourcing we guarantee:
 * Debuggability: We can replay a failed run step-by-step locally.
 * Corrections: We can insert a "Correction Event" mid-stream to steer the agent without wiping memory.
 * Audit: We know exactly why the agent took an action, not just the final result.
+
+
+---
