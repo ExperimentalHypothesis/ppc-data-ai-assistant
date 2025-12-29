@@ -1,5 +1,5 @@
 from src.agents.base import Agent
-from src.schemas.events.tools import RagResultReceivedEvent
+from src.schemas.events.tools import RagResultReceivedEvent, RagDocument
 
 
 class Engine:
@@ -40,8 +40,16 @@ class Engine:
         state = initial_state
         step = 0
 
+        """
+        The engine only stops looping when state changes in a way that prevents the same decision from being made again.
+        No state change → no progress → infinite loop.
+
+        If state does not change in a way that invalidates the same decision, the engine will loop forever.
+
+        """
         while True:
             agent_name = state.get("next_agent")
+            print(agent_name)
             agent = self._resolve_agent(agent_name, agents)
 
             events = agent.step(state)
@@ -52,30 +60,35 @@ class Engine:
                 step += 1
 
                 # Persist original event
-                self.event_store.append_transition(
+                self.event_store.append_events(
                     run_id=run_id,
                     step=step,
-                    agent_name=agent.__class__.__name__,
-                    event=event,
+                    agent_name=agent.name,
+                    events=[event],
                 )
 
                 # Tool execution lives HERE
                 if event.event_type == "rag_query_requested":
-                    docs = self.rag.search(
+                    docs = self.embed_store.search(
                         query=event.query,
                         top_k=event.top_k,
                     )
 
                     tool_event = RagResultReceivedEvent(
-                        documents=docs
+                        documents=[
+                            RagDocument(
+                                content=doc.page_content,
+                                metadata=doc.metadata,
+                            ) for doc in docs
+                        ]
                     )
 
                     step += 1
-                    self.event_store.append_transition(
+                    self.event_store.append_events(
                         run_id=run_id,
                         step=step,
                         agent_name="Engine",
-                        event=tool_event,
+                        events=[tool_event],
                     )
 
                     state = self.reducer(state, tool_event)
@@ -87,7 +100,8 @@ class Engine:
 
         return run_id, state
 
-    def _resolve_agent(self, agent_name: str, agents: list[Agent]) -> Agent:
+    @staticmethod
+    def _resolve_agent(agent_name: str, agents: list[Agent]) -> Agent:
         for agent in agents:
             if agent.name == agent_name:
                 return agent

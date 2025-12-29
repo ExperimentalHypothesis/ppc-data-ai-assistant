@@ -21,8 +21,3 @@ class PaymentPlanProposedEvent(Event):
     reasoning: str = Field(description="Why this plan applies to the situation")
 
 
-"""
-    title: str = Field(description="Short title of the remediation plan")
-    steps: List[PaymentPlanStepLLM]
-    reasoning: str = Field(description="Why this plan applies to the situation")
-"""

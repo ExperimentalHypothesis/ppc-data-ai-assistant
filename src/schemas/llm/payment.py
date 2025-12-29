@@ -25,5 +25,7 @@ class PaymentPlanLLMOutput(BaseModel):
     title: str = Field(description="Short title of the remediation plan")
     steps: List[PaymentPlanStepLLM]
     reasoning: str = Field(description="Why this plan applies to the situation")
-
+    user_message: str = Field(
+        description="Short, user-facing explanation of the plan in natural language"
+    )
 

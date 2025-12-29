@@ -10,7 +10,8 @@ from src.agents.offer_rank import OfferRankAgent
 from src.agents.payment import PaymentAgent
 from src.agents.classification import ClassificationAgent
 from src.constants import PPC_DEVS
-from src.persistence.event_store import PostgresEventStore
+from src.persistence.embed_store import embed_store
+from src.persistence.event_store import EventStore
 from src.runtime.engine import Engine
 from src.schemas.interfaces import UserMessage
 from src.config import settings
@@ -41,14 +42,16 @@ def handle_message_events(say: Say, message: dict):
     if message_data.user_name in PPC_DEVS:
         return
 
-    store = PostgresEventStore()
-    engine = Engine(reducer=reducer, event_store=store)
+    engine = Engine(reducer=reducer,
+                    event_store=EventStore(),
+                    embed_store=embed_store)
 
     initial_state = {
         "request": message_data.message,
         "user_name": message_data.user_name,
         "user_interface": "slack",
         "messages": [],
+        "next_agent": "ClassificationAgent"
     }
 
     run_id, final_state = engine.run(

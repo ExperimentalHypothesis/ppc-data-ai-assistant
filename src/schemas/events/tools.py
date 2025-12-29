@@ -1,7 +1,12 @@
-from typing import Literal, List
+from typing import Literal, List, Dict, Any
 from pydantic import Field
 from src.schemas.events.base import Event
+from pydantic import BaseModel
 
+
+class RagDocument(BaseModel):
+    content: str
+    metadata: Dict[str, Any] = Field(default_factory=dict)
 
 class RagQueryRequestedEvent(Event):
     event_type: Literal["rag_query_requested"] = "rag_query_requested"
@@ -13,6 +18,6 @@ class RagQueryRequestedEvent(Event):
 class RagResultReceivedEvent(Event):
     event_type: Literal["rag_result_received"] = "rag_result_received"
 
-    documents: List[dict] = Field(
+    documents: List[RagDocument] = Field(
         description="Retrieved documents with content + metadata"
     )

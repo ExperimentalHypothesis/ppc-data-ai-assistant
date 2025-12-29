@@ -30,4 +30,6 @@ When a user asks a question, first determine if you can answer it using one of y
 
 PAYMENT_PLAN_PROMPT = """You are generating a remediation plan.
 Do NOT execute any actions.
-Return a structured plan with clear steps."""
+Return a structured plan with clear steps.
+In addition to the structured plan, generate a clear message that will be shown directly to the user.
+"""

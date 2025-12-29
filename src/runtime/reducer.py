@@ -12,6 +12,11 @@ def reducer(state: GlobalState, event: Event) -> GlobalState:
 
     It answers one question:
         “Given that this fact (Event) is true, what does the world (State) look like?”
+
+
+    State is a serialized projection of reality. It has to contain only primitives.
+    State must not depend on class definitions
+
     """
     new_state = state.copy()
 
@@ -39,7 +44,10 @@ def reducer(state: GlobalState, event: Event) -> GlobalState:
             }
 
         case "rag_query_requested":
-            # nothing changes yet (request ≠ result)
             pass
+
+        case "rag_result_received":
+            new_state["rag_documents"] = [doc.model_dump(mode="json") for doc in event.documents]
+
 
     return new_state

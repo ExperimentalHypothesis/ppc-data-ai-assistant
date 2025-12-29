@@ -15,3 +15,7 @@ class Agent(ABC):
 
     def step(self, state: GlobalState) -> list[Event]:
         raise NotImplementedError
+
+    @property
+    def name(self):
+        return self.__class__.__name__

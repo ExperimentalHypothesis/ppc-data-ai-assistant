@@ -15,7 +15,7 @@ from src.persistence.tables.state_transitions import state_transitions_table
 from src.schemas.events.base import Event
 
 
-class PostgresEventStore:
+class EventStore:
     def __init__(self, engine: Engine | None = None):
         self.engine = engine or create_engine(settings.postgresql)
 

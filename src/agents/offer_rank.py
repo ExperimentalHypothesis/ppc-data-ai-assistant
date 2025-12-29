@@ -129,7 +129,6 @@ class OfferRankAgent(Agent):
     def __init__(self, client, prompt=None, settings=None):
         super().__init__(client, settings)
         self.prompt = prompt or OFFER_RANK_PROMPT
-        self.name = "offer_rank_agent"
 
     def step(self, state: GlobalState) -> list[Event]:
 

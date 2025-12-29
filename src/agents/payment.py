@@ -44,10 +44,13 @@ class PaymentAgent(Agent):
     def __init__(self, client, prompt=None, settings=None):
         super().__init__(client, settings)
         self.prompt = prompt or PAYMENT_PLAN_PROMPT
-        self.name = "payment_agent"
 
     def step(self, state: GlobalState) -> list[Event]:
         if state["domain"] != Domain.PAYMENT:
+            return []
+
+        # Terminal condition
+        if "payment_plan" in state:
             return []
 
         # First pass → request knowledge
@@ -77,7 +80,8 @@ class PaymentAgent(Agent):
 
         return [
             PaymentPlanProposedEvent(
-                plan=llm_output.plan,
+                title=llm_output.title,
+                steps=llm_output.steps,
                 reasoning=llm_output.reasoning,
             ),
             MessageAddedEvent(
