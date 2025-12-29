@@ -159,32 +159,9 @@ In an event-sourcing architecture, it's crucial to keep agents deterministic and
       the LLM to rank offers and emitting the final OffersRankedEvent.
 
   This ensures that agents are pure functions: their output (a list of events) depends only on their input
-  (the state). This makes your system replayable, testable, and easier to reason about. As your code comments
-  suggest, "Agents don’t 'call tools'. Agents declare missing facts. The engine resolves them."
-
-
-
-## Canonical rule
-
-Any interaction with external, mutable systems must be modeled as events executed by the engine.
-
-That includes:
-	•	RAG
-	•	APIs
-	•	databases
-	•	tools
-	•	clocks
-	•	randomness
-
-LLMs are already non-deterministic, but:
-	•	their inputs must be deterministic
-	•	their outputs must be recorded
-
-In this architecture:
-	•	LLMs never execute tools
-	•	Agents never execute tools
-	•	Tools are not schemas
-	•	Tools are engine capabilities
+  (the state). This makes the system replayable, testable, and easier to reason about.  
+  Any interaction with external, mutable systems must be modeled as events executed by the engine.
+  Simply put: "Agents don’t 'call tools'. Agents declare missing facts. The engine resolves them."
 
 ---
 
