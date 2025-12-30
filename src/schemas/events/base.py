@@ -1,7 +1,7 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from datetime import datetime
 import uuid
-from typing import Literal
+from typing import Literal, Dict, Any, List
 
 
 class Event(BaseModel):
@@ -38,22 +38,42 @@ class MessageAddedEvent(Event):
 
 
 # tools
-class ToolCallRequestedEvent(Event):
-    event_type: Literal["tool_call_requested"] = "tool_call_requested"
+# class ToolCallRequestedEvent(Event):
+#     event_type: Literal["tool_call_requested"] = "tool_call_requested"
+#
+#     tool_name: str
+#     arguments: dict
+#
+#
+# class ToolCallCompletedEvent(Event):
+#     event_type: Literal["tool_call_completed"] = "tool_call_completed"
+#
+#     tool_name: str
+#     result: dict | str
+#
+#
+# class ToolCallFailedEvent(Event):
+#     event_type: Literal["tool_call_failed"] = "tool_call_failed"
+#
+#     tool_name: str
+#     error: str
 
-    tool_name: str
-    arguments: dict
+
+class RagDocument(BaseModel):
+    content: str
+    metadata: Dict[str, Any] = Field(default_factory=dict)
 
 
-class ToolCallCompletedEvent(Event):
-    event_type: Literal["tool_call_completed"] = "tool_call_completed"
+class RagQueryRequestedEvent(Event):
+    event_type: Literal["rag_query_requested"] = "rag_query_requested"
 
-    tool_name: str
-    result: dict | str
+    query: str = Field(description="Search query for internal knowledge base")
+    top_k: int = Field(default=5, description="Number of documents to retrieve")
 
 
-class ToolCallFailedEvent(Event):
-    event_type: Literal["tool_call_failed"] = "tool_call_failed"
+class RagResultReceivedEvent(Event):
+    event_type: Literal["rag_result_received"] = "rag_result_received"
 
-    tool_name: str
-    error: str
+    documents: List[RagDocument] = Field(
+        description="Retrieved documents with content + metadata"
+    )

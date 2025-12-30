@@ -82,4 +82,5 @@ def slack():
 
 
 if __name__ == "__main__":
+    print("Ada")
     app()

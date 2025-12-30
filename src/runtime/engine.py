@@ -1,5 +1,17 @@
 from src.agents.base import Agent
-from src.schemas.events.tools import RagResultReceivedEvent, RagDocument
+from src.schemas.events.base import RagDocument, RagResultReceivedEvent
+from src.schemas.events.offer_rank import OfferRankSnapshotReceivedEvent, OfferRankSnapshot
+
+
+
+def get_db_state(product_id):
+    return {product_id: f"db called with {product_id}"}
+
+def get_api_state(product_id):
+    return {product_id: f"api called with {product_id}"}
+
+def get_mongo_state(product_id):
+    return {product_id: f"mongo called with {product_id}"}
 
 
 class Engine:
@@ -68,6 +80,30 @@ class Engine:
                 )
 
                 # Tool execution lives HERE
+                if event.event_type == "offer_rank_snapshot_requested":
+                    product_id = event.product_id
+
+                    # TODO implement this
+                    snapshot = OfferRankSnapshot(
+                        db_state=get_db_state(product_id),
+                        api_state=get_api_state(product_id),
+                        mongo_state=get_mongo_state(product_id),
+                    )
+                    tool_event = OfferRankSnapshotReceivedEvent(snapshot=snapshot)
+                    print(tool_event)
+                    print("here")
+                    step += 1
+                    self.event_store.append_events(
+                        run_id=run_id,
+                        step=step,
+                        agent_name="Engine",
+                        events=[tool_event],
+                    )
+
+                    state = self.reducer(state, tool_event)
+                    self.event_store.save_snapshot(run_id, step, state)
+                    continue
+
                 if event.event_type == "rag_query_requested":
                     docs = self.embed_store.search(
                         query=event.query,
@@ -99,6 +135,7 @@ class Engine:
                 self.event_store.save_snapshot(run_id, step, state)
 
         return run_id, state
+
 
     @staticmethod
     def _resolve_agent(agent_name: str, agents: list[Agent]) -> Agent:

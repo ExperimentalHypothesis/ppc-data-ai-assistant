@@ -4,10 +4,9 @@ from src.agents.base import Agent
 from src.config import Settings
 from src.constants import Domain
 from src.prompts import OFFER_RANK_PROMPT
-from src.agents.tools.dummy_tools import DUMMY_TOOL_SCHEMAS, DUMMY_TOOL_MAPPING
 from src.runtime.state import GlobalState
-from src.schemas.events.base import Event, ToolCallRequestedEvent, MessageAddedEvent
-from src.schemas.events.offer_rank import OffersRankedEvent
+from src.schemas.events.base import MessageAddedEvent, RagQueryRequestedEvent
+# from src.schemas.events.offer_rank import OffersRankedEvent
 
 
 #
@@ -57,6 +56,9 @@ from src.schemas.events.offer_rank import OffersRankedEvent
 from pydantic import BaseModel, Field
 from typing import List
 
+from src.schemas.events.offer_rank import OfferRankDiagnosisProposedEvent, OfferRankSnapshotRequestedEvent
+from src.schemas.llm.offer_rank import OfferRankDiagnosisLLMOutput
+
 
 class RankedOffer(BaseModel):
     offer_id: str = Field(
@@ -94,6 +96,61 @@ class OfferRankingLLMOutput(BaseModel):
     )
 
 
+"""
+A diagnostic agent for complaints about offer ranking.
+Its job:
+
+“Given a complaint, explain why the system behaved the way it did.”
+
+That aligns perfectly with:
+	•	internal logic documentation
+	•	read-only DB access
+	•	read-only API calls
+	•	customer support workflows
+	
+Given a complaint about offer ranking, determine the most likely root cause and explain whether the behavior is correct, misconfigured, or buggy.
+This yields:
+	•	diagnosis
+	•	explanation
+	•	possible next steps (not execution)
+
+Phase 0 — Routing guard
+
+Only act if classification routed here.
+
+⸻
+
+Phase 1 — Ensure conceptual context
+
+“Do I understand how offer ranking works in general?”
+
+This is where RAG may be requested, but not hardcoded.
+
+Agent decides if it needs it.
+
+⸻
+
+Phase 2 — Gather evidence
+
+“What actually happened for this shop/product?”
+
+Tool calls:
+	•	OfferRank API (read)
+	•	OfferRank DB (read)
+
+⸻
+
+Phase 3 — Reasoning & diagnosis
+
+“Given the algorithm + inputs → output is explained by X”
+
+⸻
+
+Phase 4 — User-facing explanation
+
+“Here’s why CS is seeing this”
+
+	"""
 class OfferRankAgent(Agent):
     """
     This version:
@@ -124,66 +181,84 @@ class OfferRankAgent(Agent):
 
 
     TODO: Design a reusable ToolExecutor registry (very clean next step)
+
+
+    It does not “choose tools”.
+    It decides what information is missing.
+
+    Missing information → request a fact → engine materializes it.
+
+
+    So how does the agent “decide” what to request?
+    Deterministically, based on state.
+    If a fact is required for reasoning and not present → request it.
+
+    Tools live in the Engine, not in the agent.
+    The mapping is 1:1
+    RequestedEvent → Engine execution → ReceivedEvent
+    The agent never sees the implementation.
+
+    ---
+    Agents detect missing facts
+    Engine materializes facts
+    Reducer makes facts official
+    LLM only explains facts
+    ---
+
     """
 
     def __init__(self, client, prompt=None, settings=None):
         super().__init__(client, settings)
         self.prompt = prompt or OFFER_RANK_PROMPT
 
-    def step(self, state: GlobalState) -> list[Event]:
+    def step(self, state: GlobalState):
+        """
+        An agent is a state machine over facts.
+        That is why there are these ifs.
 
-        # 1. Routing guard
-        # if state.get("next_agent") != "offer_rank_agent":
-        #     return []
-        print("1")
-        if state["domain"] != Domain.OFFER_RANK:
+        That means state must actually change when those events happen.
+        That means some events must mutate state.
+
+        """
+        if state.get("next_agent") != "OfferRankAgent":
             return []
-        print("2")
 
-        events: list[Event] = []
-        print("3")
+        # Terminal condition
+        if "offer_rank_diagnosis" in state:
+            return []
 
-        # 2. Ensure required data exists
-        if state.get("product_details") is None:
-            events.append(
-                ToolCallRequestedEvent(
-                    tool_name="search_product",
-                    arguments={
-                        "product_name": "abc",
-                    },
-                )
-            )
-            return events
+        # First pass → request knowledge
+        if "rag_documents" not in state:
+            return [RagQueryRequestedEvent(query=state["request"])]
 
+        print(state)
+        state["product_id"] = "4a982047-bdcb-5cbd-a0ae-b569651d4539"
+        # Phase 2: factual evidence
+        if "offer_rank_snapshot" not in state:
+            return [OfferRankSnapshotRequestedEvent(product_id=state["product_id"])]
+
+        # Phase 3: diagnosis:  LLM reasoning
         # noinspection PyTypeChecker
         llm_output = self.client.chat.completions.create(
             model=self.settings.LLM_MODEL,
-            response_model=OfferRankingLLMOutput,
+            response_model=OfferRankDiagnosisLLMOutput,
             messages=[
-                {"role": "system", "content": self.prompt},
+                {"role": "system", "content": OFFER_RANK_PROMPT},
+                {"role": "system", "content": f"Algorithm docs:\n{state['rag_documents']}"},
+                {"role": "system", "content": f"Offer rank snapshot:\n{state['offer_rank_snapshot']}"},
                 {"role": "user", "content": state["request"]},
-                {
-                    "role": "system",
-                    "content": f"Product details: {state['product_details']}",
-                },
             ],
         )
-        print("4")
 
-        # 4. Emit business facts
-        events.append(
-            OffersRankedEvent(
-                ranked_offers=llm_output.ranked_offers,
+        return [
+            OfferRankDiagnosisProposedEvent(
+                root_cause=llm_output.root_cause,
+                is_expected_behavior=llm_output.is_expected_behavior,
                 reasoning=llm_output.reasoning,
-            )
-        )
-
-        # 5. Emit UX message
-        events.append(
+                suggested_next_step=llm_output.suggested_next_step,
+            ),
             MessageAddedEvent(
                 role="assistant",
                 content=llm_output.user_message,
-            )
-        )
-
-        return events
+            ),
+        ]

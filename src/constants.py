@@ -33,10 +33,10 @@ class UserRequestSeverity(StrEnum):
 
 
 class Domain(StrEnum):
-    OFFER_RANK = "offer_rank"
-    EXIT_CLICK = "exit_click"
-    PAYMENT = "payment"
-    UNKNOWN = "unknown"
+    OFFER_RANK = "OfferRank"
+    EXIT_CLICK = "ExitClick"
+    PAYMENT = "Payment"
+    UNKNOWN = "Unknown"
 
     @property
     def description(self) -> str:

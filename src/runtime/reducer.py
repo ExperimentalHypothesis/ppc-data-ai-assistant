@@ -47,7 +47,17 @@ def reducer(state: GlobalState, event: Event) -> GlobalState:
             pass
 
         case "rag_result_received":
-            new_state["rag_documents"] = [doc.model_dump(mode="json") for doc in event.documents]
+            new_state["rag_documents"] = [i.model_dump(mode="json") for i in event.documents]
 
+        case "offer_rank_snapshot_received":
+            new_state["offer_rank_snapshot"] = event.snapshot.model_dump(mode="json")
+
+        case "offer_rank_diagnosis_proposed":
+            new_state["offer_rank_diagnosis"] = {
+                "root_cause": event.root_cause,
+                "is_expected_behavior": event.is_expected_behavior,
+                "reasoning": event.reasoning,
+                "suggested_next_step": event.suggested_next_step,
+            }
 
     return new_state

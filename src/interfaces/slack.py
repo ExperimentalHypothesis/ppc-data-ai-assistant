@@ -24,7 +24,7 @@ app = App(token=settings.SLACK_BOT_TOKEN)
 
 def extract_message_data(message: dict) -> UserMessage:
     """Extract structured data from a Slack message event."""
-    user_id = message["user"]
+    user_id = message.get("user")
     user_info_result = app.client.users_info(user=user_id)
     user_name = user_info_result["user"]["real_name"]
 

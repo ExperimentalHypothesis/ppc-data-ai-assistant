@@ -2,9 +2,8 @@ from src.agents.base import Agent
 from src.constants import Domain
 from src.prompts import PAYMENT_PLAN_PROMPT
 from src.runtime.state import GlobalState
-from src.schemas.events.base import Event, ToolCallRequestedEvent, MessageAddedEvent
+from src.schemas.events.base import Event, MessageAddedEvent, RagQueryRequestedEvent
 from src.schemas.events.payment import PaymentPlanProposedEvent
-from src.schemas.events.tools import RagQueryRequestedEvent
 from src.schemas.llm.payment import PaymentPlanLLMOutput
 
 
@@ -46,7 +45,7 @@ class PaymentAgent(Agent):
         self.prompt = prompt or PAYMENT_PLAN_PROMPT
 
     def step(self, state: GlobalState) -> list[Event]:
-        if state["domain"] != Domain.PAYMENT:
+        if state.get("domain") != Domain.PAYMENT:
             return []
 
         # Terminal condition

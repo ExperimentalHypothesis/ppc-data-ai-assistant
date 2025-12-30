@@ -67,7 +67,7 @@ class ClassificationAgent(Agent):
 
             # This is branching logic truth.
             NextAgentSelectedEvent(
-                next_agent=llm_output.domain.title() + "Agent"
+                next_agent=llm_output.domain + "Agent"
             ),
 
             # This is conversation state, not reasoning. May be used in UX or turned off
@@ -76,3 +76,6 @@ class ClassificationAgent(Agent):
                 content=f"Classified as {llm_output.domain}"
             )
         ]
+
+
+
