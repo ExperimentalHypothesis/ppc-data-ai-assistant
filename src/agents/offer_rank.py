@@ -83,9 +83,7 @@ class OfferRankAgent(Agent):
         An agent is a state machine over facts.
         That is why there are these ifs.
 
-        That means state must actually change when those events happen.
-        That means some events must mutate state.
-
+        State must actually change when those events happen.
         """
         if state.get("next_agent") != "OfferRankAgent":
             return []

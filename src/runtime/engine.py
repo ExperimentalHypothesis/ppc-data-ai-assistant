@@ -1,17 +1,7 @@
 from src.agents.base import Agent
-from src.schemas.events.base import RagDocument, RagResultReceivedEvent
-from src.schemas.events.offer_rank import OfferRankSnapshotReceivedEvent, OfferRankSnapshot
-
-
-
-def get_db_state(product_id):
-    return {product_id: f"db called with {product_id}"}
-
-def get_api_state(product_id):
-    return {product_id: f"api called with {product_id}"}
-
-def get_mongo_state(product_id):
-    return {product_id: f"mongo called with {product_id}"}
+from src.runtime.tools import ToolRegistry
+from src.runtime.tool_executors import OfferRankSnapshotExecutor, RagQueryExecutor
+from src.runtime.event_processor import EventProcessor
 
 
 class Engine:
@@ -72,22 +62,30 @@ class Engine:
         Reducer makes facts official
         LLM only explains facts
         ---
-
-
-    TODO: Design a reusable ToolExecutor registry (very clean next step)
-
     """
 
     def __init__(self, reducer, event_store, embed_store):
         self.reducer = reducer
         self.event_store = event_store
         self.embed_store = embed_store
+        
+        self.tool_registry = ToolRegistry()
+        self.tool_registry.register(OfferRankSnapshotExecutor())
+        self.tool_registry.register(RagQueryExecutor())
+        
+        self.event_processor = EventProcessor(
+            self.tool_registry,
+            event_store,
+            reducer
+        )
 
 
     def run(self, agents, initial_state):
         run_id = self.event_store.create_run(initial_state)
         state = initial_state
         step = 0
+        
+        context = {'embed_store': self.embed_store}
 
         """
         The engine only stops looping when state changes in a way that prevents the same decision from being made again.
@@ -107,71 +105,13 @@ class Engine:
 
             for event in events:
                 step += 1
-
-                # Persist original event
-                self.event_store.append_events(
-                    run_id=run_id,
-                    step=step,
-                    agent_name=agent.name,
-                    events=[event],
+                state, step = self.event_processor.process_event(
+                    event, run_id, step, agent.name, state, context
                 )
 
-                # Tool execution lives HERE
-                if event.event_type == "offer_rank_snapshot_requested":
-                    product_id = event.product_id
-
-                    # TODO implement this
-                    snapshot = OfferRankSnapshot(
-                        db_state=get_db_state(product_id),
-                        api_state=get_api_state(product_id),
-                        mongo_state=get_mongo_state(product_id),
-                    )
-                    tool_event = OfferRankSnapshotReceivedEvent(snapshot=snapshot)
-                    print(tool_event)
-                    print("here")
-                    step += 1
-                    self.event_store.append_events(
-                        run_id=run_id,
-                        step=step,
-                        agent_name="Engine",
-                        events=[tool_event],
-                    )
-
-                    state = self.reducer(state, tool_event)
-                    self.event_store.save_snapshot(run_id, step, state)
-                    continue
-
-                if event.event_type == "rag_query_requested":
-                    docs = self.embed_store.search(
-                        query=event.query,
-                        top_k=event.top_k,
-                    )
-
-                    tool_event = RagResultReceivedEvent(
-                        documents=[
-                            RagDocument(
-                                content=doc.page_content,
-                                metadata=doc.metadata,
-                            ) for doc in docs
-                        ]
-                    )
-
-                    step += 1
-                    self.event_store.append_events(
-                        run_id=run_id,
-                        step=step,
-                        agent_name="Engine",
-                        events=[tool_event],
-                    )
-
-                    state = self.reducer(state, tool_event)
-                    self.event_store.save_snapshot(run_id, step, state)
-                    continue
-
-                state = self.reducer(state, event)
-                self.event_store.save_snapshot(run_id, step, state)
-
         return run_id, state
+
+
 
 
     @staticmethod
