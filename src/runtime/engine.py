@@ -39,6 +39,43 @@ class Engine:
         Engine nic nevi.
         Agent nic nemuze.
         Reducer je jediny zakon.
+
+
+        Correct tool lifecycle
+
+        Agent observes state
+        ↓
+        Agent emits ToolCallRequestedEvent
+        ↓
+        Engine executes tool (side effect)
+        ↓
+        Engine emits ToolResultReceivedEvent
+        ↓
+        Reducer stores result in state
+        ↓
+        Agent runs again
+        ↓
+        Agent produces business events
+
+        Agents don’t “call tools”.
+        Agents declare missing facts.
+        The engine resolves them.
+
+        Tools live in the Engine, not in the agent.
+        The mapping is 1:1
+        RequestedEvent → Engine execution → ReceivedEvent
+        The agent never sees the implementation.
+
+        ---
+        Agents detect missing facts
+        Engine materializes facts
+        Reducer makes facts official
+        LLM only explains facts
+        ---
+
+
+    TODO: Design a reusable ToolExecutor registry (very clean next step)
+
     """
 
     def __init__(self, reducer, event_store, embed_store):

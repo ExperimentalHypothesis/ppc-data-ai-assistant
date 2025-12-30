@@ -50,8 +50,8 @@ class ClassificationAgent(Agent):
         return [
             # This is the infra-level truth.
             PromptUsedEvent(
-                agent_name="classification_agent",
-                prompt_name="classification_prompt",
+                agent_name=self.__class__.__name__,
+                prompt_name="CLASSIFICATION_PROMPT",
                 prompt_version="v1",
                 prompt_message=self.prompt,
                 model=settings.LLM_MODEL
