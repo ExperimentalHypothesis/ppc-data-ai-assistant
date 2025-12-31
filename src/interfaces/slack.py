@@ -12,6 +12,7 @@ from src.agents.classification import ClassificationAgent
 from src.constants import PPC_DEVS
 from src.persistence.embed_store import embed_store
 from src.persistence.event_store import EventStore
+from src.prompts import OFFER_RANK_AGENT_PROMPT, CLASSIFICATION_AGENT_PROMPT, PAYMENT_AGENT_PLAN_PROMPT
 from src.runtime.engine import Engine
 from src.schemas.interfaces import UserMessage
 from src.config import settings
@@ -57,10 +58,10 @@ def handle_message_events(say: Say, message: dict):
     run_id, final_state = engine.run(
         state=initial_state,
         agents=[
-            ClassificationAgent(llm_client, prompt=),
-            OfferRankAgent(llm_client),
-            PaymentAgent(llm_client),
-            ExitClickAgent(llm_client),
+            ClassificationAgent(llm_client, prompt=CLASSIFICATION_AGENT_PROMPT),
+            OfferRankAgent(llm_client, prompt=OFFER_RANK_AGENT_PROMPT),
+            PaymentAgent(llm_client, prompt=PAYMENT_AGENT_PLAN_PROMPT),
+            ExitClickAgent(llm_client, prompt="something.."),
         ],
     )
 

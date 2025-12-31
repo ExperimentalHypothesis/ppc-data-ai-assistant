@@ -7,7 +7,7 @@ If you receive a question about any of these services, treat it as an on call re
 """
 
 
-CLASSIFICATION_PROMPT = """
+CLASSIFICATION_AGENT_PROMPT = """
 You're an expert that classifies incoming requests to be routed to particular service based on a domain. 
 Find the most suitable domain for the incoming request. If you cannot find it, set it as as UNKNOWN.
 Set severity of the request.
@@ -44,7 +44,7 @@ Output strictly according to the provided schema.
 
 
 
-PAYMENT_PLAN_PROMPT = """
+PAYMENT_AGENT_PLAN_PROMPT = """
 You are an internal assistant for on-call engineers supporting the Payment system.
 
 You will be given:

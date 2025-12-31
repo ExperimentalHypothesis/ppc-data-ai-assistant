@@ -1,8 +1,6 @@
-from typing import List
 from instructor import Instructor, AsyncInstructor
 from src.agents.base import Agent
 from src.config import Settings
-from src.prompts import PAYMENT_PLAN_PROMPT
 from src.runtime.state import GlobalState
 from src.schemas.events.base import Event, MessageAddedEvent, RagQueryRequestedEvent, PromptUsedEvent
 from src.schemas.events.payment import PaymentPlanProposedEvent

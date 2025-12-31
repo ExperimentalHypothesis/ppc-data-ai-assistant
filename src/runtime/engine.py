@@ -35,11 +35,11 @@ class Engine:
 
     ---
     ANALOGY:
-        •	Agent = witness
-        •	Event = testimony
-        •	Engine = court clerk
-        •	Reducer = the law
-        •	GlobalState = the official case file
+    •	Agent = witness
+    •	Event = fact (a testimony)
+    •	Engine = court clerk
+    •	Reducer = the law
+    •	GlobalState = the official case file
     """
 
     def __init__(self, reducer, event_store, embed_store):
@@ -68,15 +68,15 @@ class Engine:
 
         while True:
             agent_name = state.get("next_agent")
+            logger.info("Using agent %s", agent_name)
             agent = self._resolve_agent(agent_name, agents)
-            logger.info("Using agent %s", agent)
 
-            # agent emits events
+            # agents read state and propose facts/events
             events = agent.propose(state)
             if not events:
                 break
 
-            # down here process those events and audit log them
+            # down here we process those events and auditlog them
             for event in events:
                 step += 1
 
