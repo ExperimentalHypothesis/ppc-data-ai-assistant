@@ -45,7 +45,7 @@ def get_alembic_config() -> AlembicConfig:
 
 def init():
     page = "Slack requests cookbook"
-    run_confluence_pipeline(page)
+    # run_confluence_pipeline(page)
 
 
 @app.command()

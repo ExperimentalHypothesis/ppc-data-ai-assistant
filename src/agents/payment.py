@@ -1,7 +1,7 @@
 from typing import List
-
+from instructor import Instructor, AsyncInstructor
 from src.agents.base import Agent
-from src.constants import Domain
+from src.config import Settings
 from src.prompts import PAYMENT_PLAN_PROMPT
 from src.runtime.state import GlobalState
 from src.schemas.events.base import Event, MessageAddedEvent, RagQueryRequestedEvent, PromptUsedEvent
@@ -21,76 +21,62 @@ class PaymentAgent(Agent):
 	• NOT modify state directly
 	• ONLY emit facts (events)
 
-    Flow:
-       User request
-       ↓
-    ClassificationAgent
-       → DomainClassifiedEvent
-       ↓
-    PaymentAgent (1st pass)
-       Checks for RAG results in state. If missing:
-       → ToolCallRequestedEvent(tool_name='confluence_rag_search', ...)
-       ↓
-    Engine executes RAG search
-       → ToolResultReceivedEvent
-       ↓
-    Reducer adds results to state
-       ↓
-    PaymentAgent (2nd pass)
-       Uses RAG results as context for LLM call
-       → PaymentPlanProposedEvent
-       → MessageAddedEvent (not implemented yet)
+    The flow:
+    1. Gather the context (the procedural RAG knowledge)
+    2. Call LLM with this context
+    3. Get steps to fix
+    4. Emit the events to be recorded
     """
 
-    def __init__(self, client, prompt=None, settings=None):
-        super().__init__(client, settings)
-        self.prompt = prompt or PAYMENT_PLAN_PROMPT
+    def __init__(
+        self,
+        client: Instructor | AsyncInstructor,
+        prompt: str,
+        settings: Settings | None = None
+    ):
+        super().__init__(client, prompt, settings)
 
-    def step(self, state: GlobalState) -> list[Event]:
-        if state.get("domain") != Domain.PAYMENT:
-            return []
+    def propose(self, state: GlobalState) -> list[Event]:
+        """
+        Agent observes the state and proposes facts (events).
+        The engine controls their application over time.
+        State is the single source of truth.
 
-        # Terminal condition
+        State changes when those facts are applied.
+        Agents never mutate state directly.
+
+        It happens only in the reducer (via Engine).
+        """
+        # # TODO maybe remove?
+        # if state.get("next_agent") != self.name:
+        #     return []
+
         if "payment_plan" in state:
             return []
 
-        # First pass → request knowledge
         if "rag_documents" not in state:
-            return [
-                RagQueryRequestedEvent(
-                    query=state["user_request"],
-                    top_k=5,
-                )
-            ]
-
-        # Second pass → reason
-        context = "\n\n".join(
-            doc["content"] for doc in state["rag_documents"]
-        )
-
-        # Call the LLM and emit events
-        events: List[Event] = [
-            PromptUsedEvent(
-                agent_name=self.__class__.__name__,
-                prompt_name="PAYMENT_PLAN_PROMPT",
-                prompt_version="v1",
-                prompt_message=self.prompt,
-                model=self.settings.LLM_MODEL
-            )
-        ]
+            return [RagQueryRequestedEvent(query=state["user_request"])]
 
         # noinspection PyTypeChecker
         llm_output = self.client.chat.completions.create(
             model=self.settings.LLM_MODEL,
             response_model=PaymentPlanLLMOutput,
             messages=[
-                {"role": "system", "content": self.prompt},
-                {"role": "system", "content": f"Internal docs:\n{context}"},
                 {"role": "user", "content": state["user_request"]},
+                {"role": "system", "content": self.prompt},
+                {"role": "system", "content": f"Internal docs:\n{state['rag_documents']}"},
             ],
         )
 
-        events.extend([
+        # prompt + llm derived facts
+        return [
+            PromptUsedEvent(
+                agent_name=self.name,
+                prompt_name="PAYMENT_PLAN_PROMPT",
+                prompt_version="v1",
+                prompt_message=self.prompt,
+                model=self.settings.LLM_MODEL
+            ),
             PaymentPlanProposedEvent(
                 title=llm_output.title,
                 steps=llm_output.steps,
@@ -99,8 +85,7 @@ class PaymentAgent(Agent):
             MessageAddedEvent(
                 role="assistant",
                 content=llm_output.user_message,
-            ),
-        ])
+            )
+        ]
 
-        return events
 

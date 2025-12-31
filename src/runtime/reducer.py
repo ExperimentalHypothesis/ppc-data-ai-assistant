@@ -19,7 +19,7 @@ def reducer(state: GlobalState, event: Event) -> GlobalState:
 
     ONLY affects snapshots, never events.
 
-    	1.	Reducer never talks to DB
+    1.	Reducer never talks to DB
 	2.	Reducer never calls services
 	3.	Reducer never mutates events
 	4.	Reducer only describes state transitions
@@ -52,7 +52,6 @@ def reducer(state: GlobalState, event: Event) -> GlobalState:
 
         case "rag_result_received":
             new_state["rag_documents"] = [i.model_dump(mode="json") for i in event.documents]
-
 
         # Payment specific
         case "payment_plan_proposed":

@@ -4,6 +4,10 @@ import uuid
 from typing import Literal, Dict, Any, List
 
 
+'''
+An event is a fact that became true at a moment in time.
+'''
+
 class Event(BaseModel):
     """
     A single immutable fact that happened at a specific time.

@@ -8,12 +8,16 @@ from src.schemas.events.base import Event
 
 class Agent(ABC):
     def __init__(
-        self, client: Instructor | AsyncInstructor, settings: Settings | None = None
+        self,
+        client: Instructor | AsyncInstructor,
+        prompt: str,
+        settings: Settings | None = None,
     ):
         self.client = client
+        self.prompt = prompt
         self.settings = settings or Settings()
 
-    def step(self, state: GlobalState) -> list[Event]:
+    def propose(self, state: GlobalState) -> list[Event]:
         raise NotImplementedError
 
     @property

@@ -62,7 +62,7 @@ class EventStore:
             select(state_transitions_table)
             .where(state_transitions_table.c.run_id == run_id)
             .order_by(
-                state_transitions_table.c.step,
+                state_transitions_table.c.propose,
                 state_transitions_table.c.id,
             )
         )
@@ -95,7 +95,7 @@ class EventStore:
 
     def load_latest_snapshot(self, run_id: uuid.UUID) -> Optional[Tuple[int, dict]]:
         stmt = select(
-            state_snapshots_table.c.step,
+            state_snapshots_table.c.propose,
             state_snapshots_table.c.state,
         ).where(state_snapshots_table.c.run_id == run_id)
 

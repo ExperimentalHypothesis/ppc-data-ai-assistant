@@ -57,7 +57,7 @@ def handle_message_events(say: Say, message: dict):
     run_id, final_state = engine.run(
         state=initial_state,
         agents=[
-            ClassificationAgent(llm_client),
+            ClassificationAgent(llm_client, prompt=),
             OfferRankAgent(llm_client),
             PaymentAgent(llm_client),
             ExitClickAgent(llm_client),
@@ -71,3 +71,7 @@ def handle_message_events(say: Say, message: dict):
 def run():
     handler = SocketModeHandler(app, app_token=settings.SLACK_APP_TOKEN)
     handler.start()
+
+
+if __name__ == "__main__":
+    run()

@@ -2,12 +2,10 @@ import json
 from instructor import Instructor, AsyncInstructor
 from src.agents.base import Agent
 from src.config import Settings
-from src.constants import Domain
 from src.prompts import OFFER_RANK_AGENT_PROMPT
 from src.runtime.state import GlobalState
 from src.schemas.events.base import MessageAddedEvent, RagQueryRequestedEvent, Event, PromptUsedEvent
 
-from pydantic import BaseModel, Field
 from typing import List
 
 from src.schemas.events.offer_rank import OfferRankDiagnosisProposedEvent, OfferRankSnapshotRequestedEvent
@@ -22,112 +20,74 @@ class OfferRankAgent(Agent):
 
     “Given a complaint, explain why the system behaved the way it did.”
 
-    That aligns perfectly with:
-        •	internal logic documentation
-        •	read-only DB access
-        •	read-only API calls
-        •	customer support workflows
+    It will:
+	• NOT execute tools directly
+	• NOT modify state directly
+	• ONLY emit facts (events)
 
-    Given a complaint about offer ranking, determine the most likely root cause and explain whether the behavior is correct, misconfigured, or buggy.
-    This yields:
-        •	diagnosis
-        •	explanation
-        •	possible next steps (not execution)
-
-    Phase 0 — Routing guard
-
-    Only act if classification routed here.
-
-    ⸻
-
-    Phase 1 — Ensure conceptual context
-
-    “Do I understand how offer ranking works in general?”
-
-    This is where RAG may be requested, but not hardcoded.
-
-    Agent decides if it needs it.
-
-    ⸻
-
-    Phase 2 — Gather evidence
-
-    “What actually happened for this shop/product?”
-
-    Tool calls:
-        •	OfferRank API (read)
-        •	OfferRank DB (read)
-
-    ⸻
-
-    Phase 3 — Reasoning & diagnosis
-
-    “Given the algorithm + inputs → output is explained by X”
-
-    ⸻
-
-    Phase 4 — User-facing explanation
-
-    So how does the agent “decide” what to request?
-    Deterministically, based on state.
-    If a fact is required for reasoning and not present → request it.
+    The flow:
+    1. Gather the context (RAG knowledge + DB/API/Mongo data)
+    2. Call LLM with this context
+    3. Get diagnostic answer
+    4. Emit the events to be recorded
 
     """
 
-    def __init__(self, client, prompt=None, settings=None):
-        super().__init__(client, settings)
-        self.prompt = prompt or OFFER_RANK_AGENT_PROMPT
+    def __init__(
+        self,
+        client: Instructor | AsyncInstructor,
+        prompt: str,
+        settings: Settings | None = None
+    ):
+        super().__init__(client, prompt, settings)
+        # self.prompt = prompt or OFFER_RANK_AGENT_PROMPT
 
-    def step(self, state: GlobalState):
+    def propose(self, state: GlobalState):
         """
-        An agent is a state machine over facts.
-        That is why there are these ifs.
+        Agent observes the state and proposes facts (events).
+        The engine controls their application over time.
+        State is the single source of truth.
 
-        State must actually change when those events happen.
+        State changes when those facts are applied.
+        Agents never mutate state directly.
+
+        It happens only in the reducer (via Engine).
         """
-        if state.get("next_agent") != "OfferRankAgent":
-            return []
+        # # TODO maybe remove?
+        # if state.get("next_agent") != self.name:
+        #     return []
 
         # Terminal condition
         if "offer_rank_diagnosis" in state:
             return []
 
-        # First pass → request knowledge
         if "rag_documents" not in state:
             return [RagQueryRequestedEvent(query=state["user_request"])]
 
-        print(state)
-        state["product_id"] = "4a982047-bdcb-5cbd-a0ae-b569651d4539"
-
-
-        # Phase 2: factual evidence
         if "offer_rank_snapshot" not in state:
             return [OfferRankSnapshotRequestedEvent(product_id=state["product_id"])]
-
-        # Call the LLM and emit events
-        events: List[Event] = [
-            PromptUsedEvent(
-                agent_name=self.__class__.__name__,
-                prompt_name="OFFER_RANK_PROMPT",
-                prompt_version="v1",
-                prompt_message=self.prompt,
-                model=self.settings.LLM_MODEL
-            )
-        ]
 
         # noinspection PyTypeChecker
         llm_output = self.client.chat.completions.create(
             model=self.settings.LLM_MODEL,
             response_model=OfferRankDiagnosisLLMOutput,
             messages=[
-                {"role": "system", "content": self.prompt},
-                {"role": "system", "content": f"Algorithm docs:\n{state['rag_documents']}"},
-                {"role": "system", "content": f"Offer rank snapshot:\n{state['offer_rank_snapshot']}"},
                 {"role": "user", "content": state["user_request"]},
+                {"role": "system", "content": self.prompt},
+                {"role": "system", "content": f"Internal docs:\n{state['rag_documents']}"},
+                {"role": "system", "content": f"Offer rank snapshot:\n{state['offer_rank_snapshot']}"},
             ],
         )
 
-        events.extend([
+        # prompt + llm derived facts
+        return [
+            PromptUsedEvent(
+                agent_name=self.name,
+                prompt_name="OFFER_RANK_PROMPT",
+                prompt_version="v1",
+                prompt_message=self.prompt,
+                model=self.settings.LLM_MODEL
+            ),
             OfferRankDiagnosisProposedEvent(
                 root_cause=llm_output.root_cause,
                 is_expected_behavior=llm_output.is_expected_behavior,
@@ -138,6 +98,5 @@ class OfferRankAgent(Agent):
                 role="assistant",
                 content=llm_output.root_cause,
             )
-        ])
+        ]
 
-        return events

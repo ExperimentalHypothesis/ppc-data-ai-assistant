@@ -11,68 +11,36 @@ logger = logging.getLogger(__name__)
 
 class Engine:
     """
-    Notice:
-        •	engine owns step
-        •	engine owns state mutation
-        •	agents are interchangeable
-        •	persistence is orthogonal
-        •	Engine doesn’t know SQL
-        •	Engine doesn’t know Postgres
-        •	Engine doesn’t know tables
-        •	Engine is deterministic and replayable
+    Agents don’t “call tools”.
+    Agents declare missing facts.
+    The engine resolves them.
 
-        Agenti navrhují změny. Engine řídí jejich aplikaci v čase. Stav je pravda.
+    Correct tool lifecycle:
 
-        ANALOGIE:
-        •	Agent = svědek
-        •	Delta = výpověď
-        •	Engine = soudní zapisovatel
-        •	Reducer = zákon
-        •	Stav = oficiální spis
-
-
-        Engine nic nevi.
-        Agent nic nemuze.
-        Reducer je jediny zakon.
-
-
-        Correct tool lifecycle
-
-        Agent observes state
+    Agent observes state
         ↓
-        Agent emits ToolCallRequestedEvent
+    Agent emits ToolCallRequestedEvent
         ↓
-        Engine executes tool (side effect)
+    Engine executes tool (side effect)
         ↓
-        Engine emits ToolResultReceivedEvent
+    Engine emits <ToolResultReceived>Event
         ↓
-        Reducer stores result in state
+    Reducer stores result in state
         ↓
-        Agent runs again
-        ↓
-        Agent produces business events
+    Agent runs again
 
-        Agents don’t “call tools”.
-        Agents declare missing facts.
-        The engine resolves them.
+    Tools live in the Engine, not in the agent. The mapping is 1:1
+    RequestedEvent → Engine execution → ReceivedEvent
+    The agent never sees the implementation.
 
-        Tools live in the Engine, not in the agent.
-        The mapping is 1:1
-        RequestedEvent → Engine execution → ReceivedEvent
-        The agent never sees the implementation.
-
-        ---
-        Agents detect missing facts
-        Engine materializes facts
-        Reducer makes facts official
-        LLM only explains facts
-        ---
-
-
-    TODO: Design a reusable ToolExecutor registry (very clean next step)
-
+    ---
+    ANALOGY:
+        •	Agent = witness
+        •	Event = testimony
+        •	Engine = court clerk
+        •	Reducer = the law
+        •	GlobalState = the official case file
     """
-
 
     def __init__(self, reducer, event_store, embed_store):
         self.reducer = reducer
@@ -84,9 +52,7 @@ class Engine:
             RagQueryToolExecutor(self.embed_store),
             OfferRankSnapshotToolExecutor()
         ]
-        self.tool_executor_registry = {
-            e.event_type: e for e in self.tool_executors
-        }
+        self.tool_executor_registry = {e.event_type: e for e in self.tool_executors}
 
 
     def run(self, agents: list[Agent], state: GlobalState):
@@ -94,6 +60,7 @@ class Engine:
         The engine only stops looping when state changes in a way that prevents the same decision from being made again.
         No state change → no progress → infinite loop.
         If state does not change in a way that invalidates the same decision, the engine will loop forever.
+
         """
         run_id = self.event_store.create_run(state)
         step = 0
@@ -102,17 +69,18 @@ class Engine:
         while True:
             agent_name = state.get("next_agent")
             agent = self._resolve_agent(agent_name, agents)
+            logger.info("Using agent %s", agent)
 
-            logger.debug("Using agent %s", agent)
-
-            events = agent.step(state)
+            # agent emits events
+            events = agent.propose(state)
             if not events:
                 break
 
+            # down here process those events and audit log them
             for event in events:
                 step += 1
 
-                # store original event
+                # store the event (the Truth)
                 self.event_store.append_events(
                     run_id=run_id,
                     step=step,
@@ -120,8 +88,11 @@ class Engine:
                     events=[event],
                 )
 
-                # reduce the original event
+                # apply the event
+                # GlobalState changes here
                 state = self.reducer(state, event)
+
+                # store the snapshot (derived view)
                 self.event_store.save_snapshot(run_id, step, state)
 
                 # maybe execute a tool
@@ -130,13 +101,20 @@ class Engine:
                     tool_events = executor.execute(event)
                     for tool_event in tool_events:
                         step += 1
+
+                        # store the event (the Truth)
                         self.event_store.append_events(
                             run_id=run_id,
                             step=step,
                             agent_name="Engine",
                             events=[tool_event],
                         )
+
+                        # apply the event
+                        # GlobalState changes here
                         state = self.reducer(state, tool_event)
+
+                        # store the snapshot (derived view)
                         self.event_store.save_snapshot(run_id, step, state)
 
         return run_id, state
