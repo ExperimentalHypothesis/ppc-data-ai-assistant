@@ -14,7 +14,7 @@ class ClassificationAgent(Agent):
         self.prompt = prompt or CLASSIFICATION_PROMPT
 
     def step(self, state: GlobalState) -> list[Event]:
-        request = state["request"]
+        request = state["user_request"]
 
         llm_output = None
 

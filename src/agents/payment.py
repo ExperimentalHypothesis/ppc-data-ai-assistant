@@ -1,7 +1,5 @@
 from typing import List
 
-# noinspection PyTypeChecker
-
 from src.agents.base import Agent
 from src.constants import Domain
 from src.prompts import PAYMENT_PLAN_PROMPT
@@ -60,7 +58,7 @@ class PaymentAgent(Agent):
         if "rag_documents" not in state:
             return [
                 RagQueryRequestedEvent(
-                    query=state["request"],
+                    query=state["user_request"],
                     top_k=5,
                 )
             ]
@@ -88,7 +86,7 @@ class PaymentAgent(Agent):
             messages=[
                 {"role": "system", "content": self.prompt},
                 {"role": "system", "content": f"Internal docs:\n{context}"},
-                {"role": "user", "content": state["request"]},
+                {"role": "user", "content": state["user_request"]},
             ],
         )
 

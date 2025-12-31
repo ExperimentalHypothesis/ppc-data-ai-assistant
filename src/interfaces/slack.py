@@ -47,7 +47,7 @@ def handle_message_events(say: Say, message: dict):
                     embed_store=embed_store)
 
     initial_state = {
-        "request": message_data.message,
+        "user_request": message_data.message,
         "user_name": message_data.user_name,
         "user_interface": "slack",
         "messages": [],
@@ -55,7 +55,7 @@ def handle_message_events(say: Say, message: dict):
     }
 
     run_id, final_state = engine.run(
-        initial_state=initial_state,
+        state=initial_state,
         agents=[
             ClassificationAgent(llm_client),
             OfferRankAgent(llm_client),

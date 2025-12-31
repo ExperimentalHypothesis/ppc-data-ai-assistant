@@ -94,7 +94,7 @@ class OfferRankAgent(Agent):
 
         # First pass → request knowledge
         if "rag_documents" not in state:
-            return [RagQueryRequestedEvent(query=state["request"])]
+            return [RagQueryRequestedEvent(query=state["user_request"])]
 
         print(state)
         state["product_id"] = "4a982047-bdcb-5cbd-a0ae-b569651d4539"
@@ -120,10 +120,10 @@ class OfferRankAgent(Agent):
             model=self.settings.LLM_MODEL,
             response_model=OfferRankDiagnosisLLMOutput,
             messages=[
-                {"role": "system", "content": OFFER_RANK_AGENT_PROMPT},
+                {"role": "system", "content": self.prompt},
                 {"role": "system", "content": f"Algorithm docs:\n{state['rag_documents']}"},
                 {"role": "system", "content": f"Offer rank snapshot:\n{state['offer_rank_snapshot']}"},
-                {"role": "user", "content": state["request"]},
+                {"role": "user", "content": state["user_request"]},
             ],
         )
 
@@ -136,7 +136,7 @@ class OfferRankAgent(Agent):
             ),
             MessageAddedEvent(
                 role="assistant",
-                content=llm_output.user_message,
+                content=llm_output.root_cause,
             )
         ])
 

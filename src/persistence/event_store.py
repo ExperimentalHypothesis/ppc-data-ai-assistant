@@ -39,7 +39,7 @@ class EventStore:
         agent_name: str,
         events: list[Event],
     ) -> None:
-
+        # logger.debug("Appending events %s", events)
         rows = [
             {
                 "id": uuid.uuid4(),
@@ -73,6 +73,7 @@ class EventStore:
         return list(rows)
 
     def save_snapshot(self, run_id: uuid.UUID, step: int, state: dict) -> None:
+        # logger.debug("Saving snapshot of state %s", state)
         stmt = (
             insert(state_snapshots_table)
             .values(

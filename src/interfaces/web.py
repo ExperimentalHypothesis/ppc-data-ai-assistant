@@ -6,12 +6,10 @@ from src.agents.classification import ClassificationAgent
 from src.agents.exit_click import ExitClickAgent
 from src.agents.offer_rank import OfferRankAgent
 from src.agents.payment import PaymentAgent
-from src.constants import UserInterface
 from src.persistence.event_store import EventStore
 from src.runtime.engine import Engine
 from src.runtime.reducer import reducer
 
-from src.schemas.interfaces import UserMessage
 
 
 logger = logging.getLogger(__name__)

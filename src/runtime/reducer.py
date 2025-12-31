@@ -17,31 +17,35 @@ def reducer(state: GlobalState, event: Event) -> GlobalState:
     State is a serialized projection of reality. It has to contain only primitives.
     State must not depend on class definitions
 
+    ONLY affects snapshots, never events.
+
+    	1.	Reducer never talks to DB
+	2.	Reducer never calls services
+	3.	Reducer never mutates events
+	4.	Reducer only describes state transitions
+	5.	Reducer must be pure & deterministic
     """
     new_state = state.copy()
 
     match event.event_type:
 
-        case "domain_classified":
-            new_state["domain"] = event.domain
-            new_state["confidence"] = event.confidence
-            new_state["severity"] = event.severity
+        # incoming
+        case "user_message_received":
+            new_state["user_request"] = event.message
+            new_state["user_name"] = event.user_name
+            new_state["user_interface"] = event.user_interface
 
         case "message_added":
-            new_state["messages"].append({
-                "role": event.role,
-                "content": event.content,
-            })
+            new_state.setdefault("messages", []).append(
+                {
+                    "role": event.role,
+                    "content": event.content,
+                }
+            )
 
         case "next_agent_selected":
             new_state["next_agent"] = event.next_agent
 
-        case "payment_plan_proposed":
-            new_state["payment_plan"] = {
-                "title": event.title,
-                "steps": [step.model_dump() for step in event.steps],
-                "reasoning": event.reasoning,
-            }
 
         case "rag_query_requested":
             pass
@@ -49,6 +53,16 @@ def reducer(state: GlobalState, event: Event) -> GlobalState:
         case "rag_result_received":
             new_state["rag_documents"] = [i.model_dump(mode="json") for i in event.documents]
 
+
+        # Payment specific
+        case "payment_plan_proposed":
+            new_state["payment_plan"] = {
+                "title": event.title,
+                "steps": [step.model_dump() for step in event.steps],
+                "reasoning": event.reasoning,
+            }
+
+        # offer rank specific
         case "offer_rank_snapshot_received":
             new_state["offer_rank_snapshot"] = event.snapshot.model_dump(mode="json")
 

@@ -1,5 +1,5 @@
 from uuid import UUID
-from typing import TypedDict, Literal, NotRequired, assert_type
+from typing import TypedDict, Literal, NotRequired
 
 from src.schemas.events.offer_rank import OfferRankSnapshot
 
@@ -18,12 +18,16 @@ class GlobalState(TypedDict, total=False):
         •	authoritative
         •	replayable
 	"""
-    next_agent: str
 
+    user_request: str
+    user_name: str
+    user_interface: str
+
+    next_agent: str
     payment_plan: NotRequired[dict]
 
     rag_documents: list[dict] #
-    request: str
+
 
 
     classification: dict

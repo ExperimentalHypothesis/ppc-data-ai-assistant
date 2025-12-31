@@ -16,6 +16,13 @@ class Event(BaseModel):
         frozen = True  # immutable
 
 
+class UserRequestReceivedEvent(Event):
+    event_type: Literal["user_request_received"] = "user_request_received"
+
+    message: str
+    user_name: str | None = None
+    user_interface: str | None = None
+
 class PromptUsedEvent(Event):
     event_type: Literal["prompt_used"] = "prompt_used"
 
@@ -35,28 +42,6 @@ class MessageAddedEvent(Event):
     event_type: Literal["message_added"] = "message_added"
     role: Literal["system", "assistant", "user"]
     content: str
-
-
-# tools
-# class ToolCallRequestedEvent(Event):
-#     event_type: Literal["tool_call_requested"] = "tool_call_requested"
-#
-#     tool_name: str
-#     arguments: dict
-#
-#
-# class ToolCallCompletedEvent(Event):
-#     event_type: Literal["tool_call_completed"] = "tool_call_completed"
-#
-#     tool_name: str
-#     result: dict | str
-#
-#
-# class ToolCallFailedEvent(Event):
-#     event_type: Literal["tool_call_failed"] = "tool_call_failed"
-#
-#     tool_name: str
-#     error: str
 
 
 class RagDocument(BaseModel):

@@ -1,7 +1,12 @@
+import logging
+
 from src.agents.base import Agent
-from src.runtime.tools import ToolRegistry
-from src.runtime.tool_executors import OfferRankSnapshotExecutor, RagQueryExecutor
-from src.runtime.event_processor import EventProcessor
+from src.runtime.state import GlobalState
+from src.schemas.events.base import UserRequestReceivedEvent
+from src.tools.executors.rag_query import RagQueryToolExecutor
+from src.tools.executors.offer_rank_snapshot import OfferRankSnapshotToolExecutor
+
+logger = logging.getLogger(__name__)
 
 
 class Engine:
@@ -62,42 +67,43 @@ class Engine:
         Reducer makes facts official
         LLM only explains facts
         ---
+
+
+    TODO: Design a reusable ToolExecutor registry (very clean next step)
+
     """
+
 
     def __init__(self, reducer, event_store, embed_store):
         self.reducer = reducer
         self.event_store = event_store
         self.embed_store = embed_store
-        
-        self.tool_registry = ToolRegistry()
-        self.tool_registry.register(OfferRankSnapshotExecutor())
-        self.tool_registry.register(RagQueryExecutor())
-        
-        self.event_processor = EventProcessor(
-            self.tool_registry,
-            event_store,
-            reducer
-        )
+
+        # registry pattern TOTO maybe extract it out into a ToolRegistry object
+        self.tool_executors = [
+            RagQueryToolExecutor(self.embed_store),
+            OfferRankSnapshotToolExecutor()
+        ]
+        self.tool_executor_registry = {
+            e.event_type: e for e in self.tool_executors
+        }
 
 
-    def run(self, agents, initial_state):
-        run_id = self.event_store.create_run(initial_state)
-        state = initial_state
-        step = 0
-        
-        context = {'embed_store': self.embed_store}
-
+    def run(self, agents: list[Agent], state: GlobalState):
         """
         The engine only stops looping when state changes in a way that prevents the same decision from being made again.
         No state change → no progress → infinite loop.
-
         If state does not change in a way that invalidates the same decision, the engine will loop forever.
-
         """
+        run_id = self.event_store.create_run(state)
+        step = 0
+        state, step = self._user_request_received(state, step, run_id)
+
         while True:
             agent_name = state.get("next_agent")
-            print(agent_name)
             agent = self._resolve_agent(agent_name, agents)
+
+            logger.debug("Using agent %s", agent)
 
             events = agent.step(state)
             if not events:
@@ -105,13 +111,35 @@ class Engine:
 
             for event in events:
                 step += 1
-                state, step = self.event_processor.process_event(
-                    event, run_id, step, agent.name, state, context
+
+                # store original event
+                self.event_store.append_events(
+                    run_id=run_id,
+                    step=step,
+                    agent_name=agent.name,
+                    events=[event],
                 )
 
+                # reduce the original event
+                state = self.reducer(state, event)
+                self.event_store.save_snapshot(run_id, step, state)
+
+                # maybe execute a tool
+                executor = self.tool_executor_registry.get(event.event_type)
+                if executor:
+                    tool_events = executor.execute(event)
+                    for tool_event in tool_events:
+                        step += 1
+                        self.event_store.append_events(
+                            run_id=run_id,
+                            step=step,
+                            agent_name="Engine",
+                            events=[tool_event],
+                        )
+                        state = self.reducer(state, tool_event)
+                        self.event_store.save_snapshot(run_id, step, state)
+
         return run_id, state
-
-
 
 
     @staticmethod
@@ -120,3 +148,23 @@ class Engine:
             if agent.name == agent_name:
                 return agent
         raise RuntimeError(f"No agent found for {agent_name}")
+
+    def _user_request_received(self, state: GlobalState, step, run_id):
+        # Ingress fact — always first
+        user_request_received = UserRequestReceivedEvent(
+            message=state["user_request"],
+            user_name=state["user_name"],
+            user_interface=state["user_interface"],
+        )
+        step += 1
+        self.event_store.append_events(
+            run_id=run_id,
+            step=step,
+            agent_name="Engine",
+            events=[user_request_received],
+        )
+
+        state = self.reducer(state, user_request_received)
+        self.event_store.save_snapshot(run_id, step, state)
+
+        return state, step
