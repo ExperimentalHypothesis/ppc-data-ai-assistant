@@ -2,6 +2,7 @@ from src.agents.base import Agent
 from src.config import Settings
 from instructor import Instructor, AsyncInstructor
 
+from src.prompts import CLASSIFICATION_AGENT_PROMPT
 from src.runtime.state import GlobalState
 from src.schemas.events.base import Event, NextAgentSelectedEvent, MessageAddedEvent, PromptUsedEvent
 from src.schemas.events.classification import DomainClassifiedEvent
@@ -12,7 +13,7 @@ class ClassificationAgent(Agent):
     def __init__(
         self,
         client: Instructor | AsyncInstructor,
-        prompt: str,
+        prompt: str = CLASSIFICATION_AGENT_PROMPT,
         settings: Settings | None = None,
     ):
         super().__init__(client, prompt, settings)

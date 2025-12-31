@@ -1,6 +1,7 @@
 from instructor import Instructor, AsyncInstructor
 from src.agents.base import Agent
 from src.config import Settings
+from src.prompts import PAYMENT_AGENT_PLAN_PROMPT
 from src.runtime.state import GlobalState
 from src.schemas.events.base import Event, MessageAddedEvent, RagQueryRequestedEvent, PromptUsedEvent
 from src.schemas.events.payment import PaymentPlanProposedEvent
@@ -29,7 +30,7 @@ class PaymentAgent(Agent):
     def __init__(
         self,
         client: Instructor | AsyncInstructor,
-        prompt: str,
+        prompt: str = PAYMENT_AGENT_PLAN_PROMPT,
         settings: Settings | None = None
     ):
         super().__init__(client, prompt, settings)

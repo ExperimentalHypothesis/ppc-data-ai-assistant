@@ -1,9 +1,21 @@
 from src.agents.base import Agent
+from src.config import Settings
 from src.runtime.state import GlobalState
 from src.schemas.events.base import Event
+from instructor import Instructor, AsyncInstructor
+
 
 
 class ExitClickAgent(Agent):
+    def __init__(
+        self,
+        client: Instructor | AsyncInstructor,
+        prompt: str = "...",
+        settings: Settings | None = None,
+    ):
+        super().__init__(client, prompt, settings)
+
+
     def propose(self, state: GlobalState) -> list[Event]:
         """
         Agent observes the state and proposes facts (events).

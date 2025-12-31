@@ -36,7 +36,7 @@ class OfferRankAgent(Agent):
     def __init__(
         self,
         client: Instructor | AsyncInstructor,
-        prompt: str,
+        prompt: str = OFFER_RANK_AGENT_PROMPT,
         settings: Settings | None = None
     ):
         super().__init__(client, prompt, settings)

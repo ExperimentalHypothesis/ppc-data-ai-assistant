@@ -41,28 +41,6 @@ class GlobalState(
     A thing belongs in GlobalState if and only if,
     it is a fact that future decisions depend on
 
-    For every candidate field:
-
-    1. Is it produced by an Event?
-    If not → ❌ not state
-    (State is derived, never authored)
-
-    2. Will some agent make a different decision if this changes?
-    If yes → ✅ state
-    If no → ❌ probably logging / message only
-
-    3. Is it stable after it appears?
-    If it mutates → ❌ smells wrong
-    (State accumulates facts, doesn’t mutate meaning)
-
-    4. Would replaying events need this to reproduce behavior?
-    If yes → ✅ must be in state
-    If no → ❌ can be omitted
-
-    5. Is it part of the system’s “official memory”?
-    If yes → ✅ state
-    If it’s “ephemeral reasoning” → ❌ event-only or prompt-only
-
     Global, derived, replayable state.
     Projection of all known facts.
 
