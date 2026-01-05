@@ -42,18 +42,11 @@ class Engine:
     •	GlobalState = the official case file
     """
 
-    def __init__(self, reducer, event_store, embed_store):
+    def __init__(self, reducer, event_store, embed_store, tool_registry):
         self.reducer = reducer
         self.event_store = event_store
         self.embed_store = embed_store
-
-        # registry pattern TOTO maybe extract it out into a ToolRegistry object
-        self.tool_executors = [
-            RagQueryToolExecutor(self.embed_store),
-            OfferRankSnapshotToolExecutor()
-        ]
-        self.tool_executor_registry = {e.event_type: e for e in self.tool_executors}
-
+        self.tool_registry = tool_registry
 
     def run(self, agents: list[Agent], state: GlobalState):
         """
@@ -96,7 +89,7 @@ class Engine:
                 self.event_store.save_snapshot(run_id, step, state)
 
                 # maybe execute a tool
-                executor = self.tool_executor_registry.get(event.event_type)
+                executor = self.tool_registry.get(event.event_type)
                 if executor:
                     tool_events = executor.execute(event)
                     for tool_event in tool_events:

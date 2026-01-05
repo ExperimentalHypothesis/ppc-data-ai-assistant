@@ -163,17 +163,3 @@ In an event-sourcing architecture, it's crucial to keep agents deterministic and
   (the state). This makes the system replayable, testable, and easier to reason about.  
   Any interaction with external, mutable systems must be modeled as events executed by the engine.
   Simply put: "Agents don’t 'call tools'. Agents declare missing facts. The engine resolves them."
-
----
-
-##  Why this complexity?
-Standard "Memory-based" agents (storing chat history in a JSON column) suffer from Context Poisoning. If the agent hallucinates, that hallucination becomes permanent truth.
-
-By using Event Sourcing we guarantee:
-
-* Debuggability: We can replay a failed run step-by-step locally.
-* Corrections: We can insert a "Correction Event" mid-stream to steer the agent without wiping memory.
-* Audit: We know exactly why the agent took an action, not just the final result.
-
-
----

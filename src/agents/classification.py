@@ -37,8 +37,8 @@ class ClassificationAgent(Agent):
             response_model=ClassificationLLMOutput,
             max_retries=3,
             messages=[
-                {"role": "user", "content": user_request},
                 {"role": "system", "content": self.prompt},
+                {"role": "user", "content": user_request},
             ],
         )
 

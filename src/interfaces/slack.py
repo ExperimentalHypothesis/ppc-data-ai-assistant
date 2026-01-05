@@ -17,6 +17,9 @@ from src.runtime.engine import Engine
 from src.schemas.interfaces import UserMessage
 from src.config import settings
 from src.runtime.reducer import reducer
+from src.tools.executors.offer_rank_snapshot import OfferRankSnapshotToolExecutor
+from src.tools.executors.rag_query import RagQueryToolExecutor
+from src.tools.tool_registry import ToolRegistry, tool_registry
 
 logger = logging.getLogger(__name__)
 
@@ -43,9 +46,16 @@ def handle_message_events(say: Say, message: dict):
     if message_data.user_name in PPC_DEVS:
         return
 
+
+    tool_registry = ToolRegistry()
+    tool_registry.set(OfferRankSnapshotToolExecutor())
+    tool_registry.set(RagQueryToolExecutor(embed_store=embed_store))
+
     engine = Engine(reducer=reducer,
                     event_store=EventStore(),
-                    embed_store=embed_store)
+                    embed_store=embed_store,
+                    tool_registry=tool_registry)
+
 
     initial_state = {
         "user_request": message_data.message,

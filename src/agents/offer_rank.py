@@ -30,7 +30,6 @@ class OfferRankAgent(Agent):
     2. Call LLM with this context
     3. Get diagnostic answer
     4. Emit the events to be recorded
-
     """
 
     def __init__(
@@ -53,6 +52,7 @@ class OfferRankAgent(Agent):
 
         It happens only in the reducer (via Engine).
         """
+
         # # TODO maybe remove?
         # if state.get("next_agent") != self.name:
         #     return []
@@ -64,6 +64,7 @@ class OfferRankAgent(Agent):
         if "rag_documents" not in state:
             return [RagQueryRequestedEvent(query=state["user_request"])]
 
+        # TODO read product id from state!!
         if "offer_rank_snapshot" not in state:
             return [OfferRankSnapshotRequestedEvent(product_id=state["product_id"])]
 
@@ -72,10 +73,10 @@ class OfferRankAgent(Agent):
             model=self.settings.LLM_MODEL,
             response_model=OfferRankDiagnosisLLMOutput,
             messages=[
-                {"role": "user", "content": state["user_request"]},
                 {"role": "system", "content": self.prompt},
                 {"role": "system", "content": f"Internal docs:\n{state['rag_documents']}"},
                 {"role": "system", "content": f"Offer rank snapshot:\n{state['offer_rank_snapshot']}"},
+                {"role": "user", "content": state["user_request"]},
             ],
         )
 

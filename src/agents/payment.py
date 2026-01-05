@@ -61,9 +61,9 @@ class PaymentAgent(Agent):
             model=self.settings.LLM_MODEL,
             response_model=PaymentPlanLLMOutput,
             messages=[
-                {"role": "user", "content": state["user_request"]},
                 {"role": "system", "content": self.prompt},
                 {"role": "system", "content": f"Internal docs:\n{state['rag_documents']}"},
+                {"role": "user", "content": state["user_request"]},
             ],
         )
 
