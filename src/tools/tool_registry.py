@@ -13,6 +13,6 @@ class ToolRegistry:
     def set(self, executor: ToolExecutor):
         self._executors[executor.event_type] = executor
 
-    def get(self, event_type: str) -> ToolExecutor:
-        return self._executors[event_type]
+    def get(self, event_type: str) -> ToolExecutor | None:
+        return self._executors.get(event_type)
 

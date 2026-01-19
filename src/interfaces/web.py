@@ -9,26 +9,35 @@ from src.agents.payment import PaymentAgent
 from src.persistence.event_store import EventStore
 from src.runtime.engine import Engine
 from src.runtime.reducer import reducer
-
-
+from src.persistence.embed_store import embed_store
+from src.tools.executors.offer_rank_snapshot import OfferRankSnapshotToolExecutor
+from src.tools.executors.rag_query import RagQueryToolExecutor
+from src.tools.tool_registry import ToolRegistry
 
 logger = logging.getLogger(__name__)
 
 def run():
-    def chat_function(message):
+    def chat_function(message, history):
         logger.info(f"User query: {message}")
 
+        tool_registry = ToolRegistry()
+        tool_registry.set(OfferRankSnapshotToolExecutor())
+        tool_registry.set(RagQueryToolExecutor(embed_store=embed_store))
+
         engine = Engine(reducer=reducer,
-                        event_store=EventStore())
+                        event_store=EventStore(),
+                        embed_store=embed_store,
+                        tool_registry=tool_registry)
 
         initial_state = {
-            "request": message,
-            "user_interface": "slack",
+            "user_request": message,
+            "user_interface": "web",
             "messages": [],
+            "next_agent": "ClassificationAgent"
         }
 
         run_id, final_state = engine.run(
-            initial_state=initial_state,
+            state=initial_state,
             agents=[
                 ClassificationAgent(llm_client),
                 OfferRankAgent(llm_client),
@@ -37,7 +46,18 @@ def run():
             ],
         )
         logger.info(f"Chatbot response: {final_state}")
-        return final_state
+
+        return str(final_state)
+        # # Extract assistant's message from state
+        # messages = final_state.get("messages", [])
+        # assistant_messages = [msg for msg in messages if msg.get("role") == "assistant"]
+        #
+        # if assistant_messages:
+        #     response = assistant_messages[-1]["content"]
+        # else:
+        #     response = "I couldn't generate a response."
+        #
+        # return response
 
     logger.info("Launching Gradio Chat Interface...")
     ui = gr.ChatInterface(

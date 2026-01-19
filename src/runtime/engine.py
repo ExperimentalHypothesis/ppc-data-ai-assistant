@@ -124,7 +124,7 @@ class Engine:
         # Ingress fact — always first
         user_request_received = UserRequestReceivedEvent(
             message=state["user_request"],
-            user_name=state["user_name"],
+            user_name=state.get("user_name"),
             user_interface=state["user_interface"],
         )
         step += 1

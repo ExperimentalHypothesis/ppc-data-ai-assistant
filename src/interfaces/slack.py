@@ -12,14 +12,13 @@ from src.agents.classification import ClassificationAgent
 from src.constants import PPC_DEVS
 from src.persistence.embed_store import embed_store
 from src.persistence.event_store import EventStore
-from src.prompts import OFFER_RANK_AGENT_PROMPT, CLASSIFICATION_AGENT_PROMPT, PAYMENT_AGENT_PLAN_PROMPT
 from src.runtime.engine import Engine
 from src.schemas.interfaces import UserMessage
 from src.config import settings
 from src.runtime.reducer import reducer
 from src.tools.executors.offer_rank_snapshot import OfferRankSnapshotToolExecutor
 from src.tools.executors.rag_query import RagQueryToolExecutor
-from src.tools.tool_registry import ToolRegistry, tool_registry
+from src.tools.tool_registry import ToolRegistry
 
 logger = logging.getLogger(__name__)
 
