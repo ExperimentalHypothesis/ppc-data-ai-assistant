@@ -29,7 +29,13 @@ def reducer(state: GlobalState, event: Event) -> GlobalState:
 
     match event.event_type:
 
-        # incoming
+        # preparsing
+        case "product_id_detected":
+            new_state["product_id"] = event.product_id
+        case "shop_id_detected":
+            new_state["shop_id"] = event.shop_id
+
+        # ingress
         case "user_message_received":
             new_state["user_request"] = event.message
             new_state["user_name"] = event.user_name

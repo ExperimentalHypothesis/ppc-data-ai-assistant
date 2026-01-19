@@ -6,6 +6,18 @@ You have knowledge of different services described in the response model provide
 If you receive a question about any of these services, treat it as an on call request.
 """
 
+PRE_PARSING_AGENT_PROMPT = """
+You extract ONLY explicitly mentioned identifiers from user input.
+
+Rules:
+- Extract product_id or shop_id ONLY if clearly present
+- IDs may be UUIDs or clearly labeled numeric IDs
+- Do NOT guess
+- Do NOT infer
+- If nothing is present, return null values
+
+Output strictly according to schema.
+"""
 
 CLASSIFICATION_AGENT_PROMPT = """
 You're an expert that classifies incoming requests to be routed to particular service based on a domain. 

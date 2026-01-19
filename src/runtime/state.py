@@ -4,6 +4,14 @@ from typing import TypedDict, Literal, NotRequired
 from src.schemas.events.offer_rank import OfferRankSnapshot
 
 
+class PreParsedStateMixin(TypedDict, total=False):
+    """
+    Obvious structured data (UUIDs, dates, etc.) extracted from user input.
+    Domain-agnostic.
+    """
+    product_id: UUID
+    shop_id: UUID
+
 class UIStateMixin(TypedDict, total=False):
     """ ui specific state"""
     user_request: str
