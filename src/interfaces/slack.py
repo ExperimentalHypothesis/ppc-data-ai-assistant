@@ -9,6 +9,7 @@ from src.agents.exit_click import ExitClickAgent
 from src.agents.offer_rank import OfferRankAgent
 from src.agents.payment import PaymentAgent
 from src.agents.classification import ClassificationAgent
+from src.agents.pre_parsing import PreParsingAgent
 from src.constants import PPC_DEVS
 from src.persistence.embed_store import embed_store
 from src.persistence.event_store import EventStore
@@ -67,6 +68,7 @@ def handle_message_events(say: Say, message: dict):
     run_id, final_state = engine.run(
         state=initial_state,
         agents=[
+            PreParsingAgent(llm_client),
             ClassificationAgent(llm_client),
             OfferRankAgent(llm_client),
             PaymentAgent(llm_client),

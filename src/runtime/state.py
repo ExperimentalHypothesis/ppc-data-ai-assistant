@@ -43,6 +43,7 @@ class GlobalState(
     ClassificationStateMixin,
     OfferRankStateMixin,
     PaymentStateMixin,
+    PreParsedStateMixin,
     total=False
 ):
     """

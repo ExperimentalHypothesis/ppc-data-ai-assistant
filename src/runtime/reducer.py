@@ -24,19 +24,23 @@ def reducer(state: GlobalState, event: Event) -> GlobalState:
 	3.	Reducer never mutates events
 	4.	Reducer only describes state transitions
 	5.	Reducer must be pure & deterministic
+
+	ALL FIELDS HAVE TO BE JSON-SERIALIZABLE
     """
     new_state = state.copy()
 
     match event.event_type:
 
         # preparsing
-        case "product_id_detected":
-            new_state["product_id"] = event.product_id
-        case "shop_id_detected":
-            new_state["shop_id"] = event.shop_id
+        case "input_pre_parsed":
+            if event.product_id is not None:
+                new_state["product_id"] = str(event.product_id)
+
+            if event.shop_id is not None:
+                new_state["shop_id"] = str(event.shop_id)
 
         # ingress
-        case "user_message_received":
+        case "user_message_received": # TODO fix - chybi event_type tohoto typu
             new_state["user_request"] = event.message
             new_state["user_name"] = event.user_name
             new_state["user_interface"] = event.user_interface

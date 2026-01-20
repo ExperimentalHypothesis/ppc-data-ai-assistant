@@ -6,6 +6,7 @@ from src.agents.classification import ClassificationAgent
 from src.agents.exit_click import ExitClickAgent
 from src.agents.offer_rank import OfferRankAgent
 from src.agents.payment import PaymentAgent
+from src.agents.pre_parsing import PreParsingAgent
 from src.persistence.event_store import EventStore
 from src.runtime.engine import Engine
 from src.runtime.reducer import reducer
@@ -33,12 +34,13 @@ def run():
             "user_request": message,
             "user_interface": "web",
             "messages": [],
-            "next_agent": "ClassificationAgent"
+            "next_agent": "PreParsingAgent"
         }
 
         run_id, final_state = engine.run(
             state=initial_state,
             agents=[
+                PreParsingAgent(llm_client),
                 ClassificationAgent(llm_client),
                 OfferRankAgent(llm_client),
                 PaymentAgent(llm_client),

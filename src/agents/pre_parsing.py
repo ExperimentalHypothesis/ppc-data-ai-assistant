@@ -1,8 +1,11 @@
 from src.agents.base import Agent
+from src.config import Settings
+from src.prompts import PRE_PARSING_AGENT_PROMPT
 from src.runtime.state import GlobalState
-from src.schemas.events.base import Event, PromptUsedEvent
+from src.schemas.events.base import Event, PromptUsedEvent, NextAgentSelectedEvent
 from src.schemas.events.pre_parsed import PreParsedEvent
 from src.schemas.llm.pre_parsed import PreParsedLLMOutput
+from instructor import Instructor, AsyncInstructor
 
 
 class PreParsingAgent(Agent):
@@ -18,9 +21,17 @@ class PreParsingAgent(Agent):
     •	What should happen next?
     •	Who needs what?
     """
+    def __init__(
+        self,
+        client: Instructor | AsyncInstructor,
+        prompt: str = PRE_PARSING_AGENT_PROMPT,
+        settings: Settings | None = None
+    ):
+        super().__init__(client, prompt, settings)
 
-    def propose(self, state: GlobalState) -> list[Event]:
-        if "pre_parsed" in state:
+    def _propose(self, state: GlobalState) -> list[Event]:
+
+        if "product_id" in state or "shop_id" in state:
             return []
 
         user_request = state["user_request"]
@@ -34,7 +45,6 @@ class PreParsingAgent(Agent):
                 {"role": "user", "content": user_request},
             ],
         )
-
         return [
             PromptUsedEvent(
                 agent_name=self.name,
@@ -46,5 +56,8 @@ class PreParsingAgent(Agent):
             PreParsedEvent(
                 product_id=llm_output.product_id,
                 shop_id=llm_output.shop_id,
+            ),
+            NextAgentSelectedEvent(
+                next_agent="ClassificationAgent"
             ),
         ]

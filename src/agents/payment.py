@@ -35,7 +35,7 @@ class PaymentAgent(Agent):
     ):
         super().__init__(client, prompt, settings)
 
-    def propose(self, state: GlobalState) -> list[Event]:
+    def _propose(self, state: GlobalState) -> list[Event]:
         """
         Agent observes the state and proposes facts (events).
         The engine controls their application over time.
@@ -46,10 +46,6 @@ class PaymentAgent(Agent):
 
         It happens only in the reducer (via Engine).
         """
-        # # TODO maybe remove?
-        # if state.get("next_agent") != self.name:
-        #     return []
-
         if "payment_plan" in state:
             return []
 

@@ -39,9 +39,8 @@ class OfferRankAgent(Agent):
         settings: Settings | None = None
     ):
         super().__init__(client, prompt, settings)
-        # self.prompt = prompt or OFFER_RANK_AGENT_PROMPT
 
-    def propose(self, state: GlobalState):
+    def _propose(self, state: GlobalState):
         """
         Agent observes the state and proposes facts (events).
         The engine controls their application over time.
@@ -52,10 +51,7 @@ class OfferRankAgent(Agent):
 
         It happens only in the reducer (via Engine).
         """
-
-        # # TODO maybe remove?
-        # if state.get("next_agent") != self.name:
-        #     return []
+        print(f"in OfferRankAgent {state}")
 
         # Terminal condition
         if "offer_rank_diagnosis" in state:

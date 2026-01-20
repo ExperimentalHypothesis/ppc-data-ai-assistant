@@ -16,7 +16,7 @@ class ExitClickAgent(Agent):
         super().__init__(client, prompt, settings)
 
 
-    def propose(self, state: GlobalState) -> list[Event]:
+    def _propose(self, state: GlobalState) -> list[Event]:
         """
         Agent observes the state and proposes facts (events).
         The engine controls their application over time.
