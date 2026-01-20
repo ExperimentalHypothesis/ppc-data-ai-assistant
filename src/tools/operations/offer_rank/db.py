@@ -57,43 +57,40 @@ def get_db_state(oor_engine: Engine, product_id: UUID) -> dict:
     Executes a simplified version of the production query to retrieve
     offer data for a given product. Returns raw offer ranking data
     as stored in the database.
-
-    Args:
-        oor_engine: SQLAlchemy engine for OOR production database
-        product_id: UUID of the product to fetch offers for
-
-    Returns:
-        Dict with 'offers' list containing offer data from database
     """
-    # Simplified production query - explicit column selection to avoid SQLAlchemy mapping issues
+
     query = text("""
-        SELECT
-            offers.id as offer_id,
-            offers.product_id,
-            offers.shop_id,
-            offers.regular_price,
-            offers.created_at as offer_created_at,
-            offers.updated_at as offer_updated_at,
-            products.id as product_db_id,
-            products.category_id,
-            products.name as product_name,
-            shops.id as shop_db_id,
-            shops.name as shop_name,
-            shops.certificate as shop_certificate,
-            shops.review_rating as shop_review_rating,
-            shops.review_count as shop_review_count,
-            shops.enabled as shop_enabled,
-            shops.paying as shop_paying,
-            cpc_prices.cost as price_list_click_price,
-            cpc_prices.price_range as cpc_price_range
-        FROM offers
-        JOIN shops ON shops.id = offers.shop_id
-        JOIN products ON products.id = offers.product_id
-        LEFT JOIN cpc_prices ON cpc_prices.category_id = products.category_id
-        WHERE offers.product_id = :product_id
+        SELECT * FROM (
+           SELECT DISTINCT ON (offers.shop_id)
+               offers.*, products.category_id,
+               cpc_prices.cost as price_list_click_price,
+               buyable.buyable,
+               shops.certificate as shop_certificate,
+               shops.review_rating as shop_review_rating,
+               shops.review_count as shop_review_count,
+               shops.rank_score_sameprice as shops_rank_score_sameprice,
+               shops.rank_score_bid as  shop_rank_score_bid,
+               shops.rank_score_sameprice as  shops_rank_score_sameprice,
+               shops.review_count_last_period as shops_review_count_last_period,
+               shops.name as shop_name,
+               shops.simple_bidding as simple_bidding,
+               shops.underbidding as is_underbidding,
+               COUNT(*) OVER (PARTITION BY offers.shop_id) AS variant_count,
+               delivery_from_offer.min_delivery_price AS delivery_price,
+               availability.availability AS availability
+           FROM offers
+           JOIN shops ON shops.id = offers.shop_id
+           JOIN products ON products.id = offers.product_id
+           JOIN cpc_prices ON cpc_prices.category_id = products.category_id
+                           AND ROUND(offers.regular_price::numeric, 2) <@ cpc_prices.price_range
+           LEFT JOIN buyable ON buyable.id = offers.id
+           LEFT JOIN availability ON availability.id = offers.id
+           LEFT JOIN delivery_from_offer ON delivery_from_offer.id = offers.id
+            WHERE product_id = :product_id
             AND shops.enabled = TRUE
-        ORDER BY offers.id
-        LIMIT 10
+           ORDER BY offers.shop_id, offers.id
+        ) offers
+        LIMIT 20
     """)
 
     try:
