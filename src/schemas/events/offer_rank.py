@@ -20,7 +20,6 @@ class OfferRankSnapshotReceivedEvent(Event):
 
 
 
-
 # Diagnosis (core outcome)
 class OfferRankDiagnosisProposedEvent(Event):
     event_type: Literal["offer_rank_diagnosis_proposed"] = "offer_rank_diagnosis_proposed"

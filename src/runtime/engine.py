@@ -61,7 +61,6 @@ class Engine:
 
         while True:
             agent_name = state.get("next_agent")
-            print(f"in while {agent_name=}")
             logger.info("Using agent %s", agent_name)
             agent = self._resolve_agent(agent_name, agents)
 
@@ -72,7 +71,7 @@ class Engine:
 
             # down here we process those events and auditlog them
             for event in events:
-                print(f"Agent {agent_name=} Event {event=} ")
+                print(f"Agent {agent_name=} Event {event=}\n")
                 step += 1
 
                 # store the event (the Truth)

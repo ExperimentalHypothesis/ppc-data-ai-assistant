@@ -1,5 +1,6 @@
 import logging
 import gradio as gr
+from sqlalchemy import create_engine
 
 from src.adapters.llm import llm_client
 from src.agents.classification import ClassificationAgent
@@ -7,6 +8,7 @@ from src.agents.exit_click import ExitClickAgent
 from src.agents.offer_rank import OfferRankAgent
 from src.agents.payment import PaymentAgent
 from src.agents.pre_parsing import PreParsingAgent
+from src.config import settings
 from src.persistence.event_store import EventStore
 from src.runtime.engine import Engine
 from src.runtime.reducer import reducer
@@ -21,8 +23,11 @@ def run():
     def chat_function(message, history):
         logger.info(f"User query: {message}")
 
+        # Create OOR database engine (separate from event store)
+        oor_engine = create_engine(settings.OOR_DB_DEV)
+
         tool_registry = ToolRegistry()
-        tool_registry.set(OfferRankSnapshotToolExecutor())
+        tool_registry.set(OfferRankSnapshotToolExecutor(oor_engine=oor_engine))
         tool_registry.set(RagQueryToolExecutor(embed_store=embed_store))
 
         engine = Engine(reducer=reducer,

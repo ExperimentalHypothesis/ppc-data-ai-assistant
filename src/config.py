@@ -37,6 +37,7 @@ class Settings(BaseSettings):
     PG_PASSWORD: str = "alpharius"
 
     OOR_API_URL: str = "https://app.one-offer-rank.prod.heu.group"
+    OOR_DB_DEV: str = ""
 
     SLACK_APP_TOKEN: str
     SLACK_BOT_TOKEN: str

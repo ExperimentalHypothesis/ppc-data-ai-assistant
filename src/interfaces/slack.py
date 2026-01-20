@@ -3,6 +3,7 @@ import logging
 from slack_bolt import App
 from slack_bolt.adapter.socket_mode import SocketModeHandler
 from slack_bolt.context.say import Say
+from sqlalchemy import create_engine
 
 from src.adapters.llm import llm_client
 from src.agents.exit_click import ExitClickAgent
@@ -47,8 +48,11 @@ def handle_message_events(say: Say, message: dict):
         return
 
 
+    # Create OOR database engine (separate from event store)
+    oor_engine = create_engine(settings.OOR_DB_DEV)
+
     tool_registry = ToolRegistry()
-    tool_registry.set(OfferRankSnapshotToolExecutor())
+    tool_registry.set(OfferRankSnapshotToolExecutor(oor_engine=oor_engine))
     tool_registry.set(RagQueryToolExecutor(embed_store=embed_store))
 
     engine = Engine(reducer=reducer,

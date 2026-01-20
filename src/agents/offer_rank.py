@@ -60,7 +60,6 @@ class OfferRankAgent(Agent):
         if "rag_documents" not in state:
             return [RagQueryRequestedEvent(query=state["user_request"])]
 
-        # TODO read product id from state!!
         if "offer_rank_snapshot" not in state:
             return [OfferRankSnapshotRequestedEvent(product_id=state["product_id"])]
 
